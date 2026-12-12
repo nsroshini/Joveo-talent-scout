@@ -81,16 +81,13 @@ ui.hero()
 res = ss.result
 
 if res is None:
-    ui.steps(0)
     ui.welcome()
 
 elif res["status"] == "error":
-    ui.steps(0)
     st.error(f"The run stopped: {res['error']}")
 
 elif res["status"] == "paused" and res["interrupt"]["type"] == "clarify":
     intr = res["interrupt"]
-    ui.steps(1)
     ui.pause_panel("The agent needs a bit more detail", intr.get("reason") or "Answer below to continue.")
     with st.form("clarify"):
         answers = [st.text_input(q, key=f"a{i}", placeholder="Your answer") for i, q in enumerate(intr["questions"])]
@@ -99,7 +96,6 @@ elif res["status"] == "paused" and res["interrupt"]["type"] == "clarify":
 
 elif res["status"] == "paused" and res["interrupt"]["type"] == "plan_review":
     plan = res["interrupt"]["plan"]
-    ui.steps(2)
     ui.pause_panel("Review the search plan", plan["rationale"])
     with st.form("plan"):
         titles = st.text_area("Job titles to search (one per line)", "\n".join(plan["title_variants"]))
@@ -116,7 +112,6 @@ elif res["status"] == "paused" and res["interrupt"]["type"] == "plan_review":
 
 else:
     brief = res["brief"]
-    ui.steps(len(ui.STEPS))
     ui.brief(brief)
 
     ui.section("Transparency", "Run notes")
@@ -128,3 +123,5 @@ else:
     c1.download_button("Download brief (.md)", res["markdown"], "brief.md", width="stretch")
     c2.download_button("Download brief (.json)", json.dumps(brief, indent=2, ensure_ascii=False), "brief.json",
                        width="stretch")
+
+ui.footer()

@@ -45,16 +45,6 @@ section[data-testid="stSidebar"] label p { font-weight: 600; color: var(--navy);
 .ts-hero .ts-title { color: #fff !important; font-size: 2.05rem; font-weight: 700; margin: 6px 0 8px; line-height: 1.2; }
 .ts-hero p { margin: 0; max-width: 760px; opacity: .92; font-size: 1.02rem; line-height: 1.55; }
 
-/* steps */
-.ts-steps { display: flex; gap: 8px; margin: 0 0 22px; flex-wrap: wrap; }
-.ts-step { flex: 1; min-width: 140px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px;
-  font: 500 .85rem 'Inter'; color: var(--muted); background: #fff; }
-.ts-step b { display: block; font: 600 .7rem 'Inter'; letter-spacing: .1em; text-transform: uppercase; color: #9A9CB5; }
-.ts-step.done { background: var(--lav); }
-.ts-step.done b { color: var(--indigo); }
-.ts-step.now { border-color: var(--indigo); box-shadow: 0 0 0 2px rgba(75,79,201,.15); color: var(--navy); }
-.ts-step.now b { color: var(--indigo); }
-
 /* cards */
 .ts-card { border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; background: #fff; height: 100%; }
 .ts-card.lav { background: var(--lav); }
@@ -108,6 +98,14 @@ section[data-testid="stSidebar"] label p { font-weight: 600; color: var(--navy);
 .ts-row { gap: 12px; }
 .ts-row span:last-child { color: var(--navy); font-weight: 600; text-align: right; white-space: nowrap; font-size: .86rem; }
 
+/* welcome */
+.ts-intro { font: 600 .72rem 'Inter'; letter-spacing: .14em; text-transform: uppercase; color: var(--indigo); margin: 4px 0 12px; }
+.ts-card h4 { margin-top: 2px; }
+.ts-cta { border: 1px solid var(--line); border-left: 4px solid var(--indigo); border-radius: 12px; padding: 16px 20px; background: var(--lav); }
+.ts-cta b { color: var(--navy); }
+.ts-cta p { margin: 4px 0 0; color: var(--muted); font-size: .93rem; line-height: 1.5; }
+.ts-footer { margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--line); color: #8A8DA6; font-size: .8rem; text-align: center; }
+
 /* pause panel */
 .ts-pause { border: 1px solid #F6D9A8; background: #FFFAF0; border-radius: 14px; padding: 16px 20px; margin-bottom: 14px; }
 .ts-pause .ts-label { color: #A15C00; }
@@ -115,14 +113,11 @@ section[data-testid="stSidebar"] label p { font-weight: 600; color: var(--navy);
 </style>
 """
 
-
 def inject_css() -> None:
     st.markdown(CSS, unsafe_allow_html=True)
 
-
 def html(markup: str) -> None:
     st.markdown(markup, unsafe_allow_html=True)
-
 
 def hero() -> None:
     html('<div class="ts-hero"><div class="ts-eyebrow">Talent intelligence · Live job postings</div>'
@@ -130,52 +125,38 @@ def hero() -> None:
          '<p>Turn a hiring request into an evidence-backed market brief: how many jobs are open, what they pay, '
          'which skills employers want, and how hard the role will be to fill.</p></div>')
 
-
-STEPS = ["Request", "Clarify", "Plan", "Brief"]
-
-
-def steps(current: int) -> None:
-    """current: index into STEPS of the active step (len(STEPS) = all done)."""
-    parts = []
-    for i, name in enumerate(STEPS):
-        cls = "done" if i < current else "now" if i == current else ""
-        parts.append(f'<div class="ts-step {cls}"><b>Step {i + 1}</b>{name}</div>')
-    html(f'<div class="ts-steps">{"".join(parts)}</div>')
-
-
 def welcome() -> None:
     cards = [
-        ("Step 1 · Ask", "It asks when it's unclear",
-         "Vague requests like “Engineer, Texas” pause for 1–3 targeted questions before any search runs."),
-        ("Step 2 · Search", "Live postings, your approval",
-         "You approve or edit the search plan; the agent then calls the Adzuna jobs API and dedupes results."),
-        ("Step 3 · Brief", "Every number traceable",
-         "Demand, pay and skills are computed from the postings, with a confidence tag and posting count on each insight."),
+        ("Demand", "How many roles are open",
+         "Relevant postings, how fresh they are, and which employers are hiring the most."),
+        ("Compensation", "What the market pays",
+         "Median and middle-50% pay from employer-stated salaries, normalised to one currency and period."),
+        ("Skills", "What employers ask for",
+         "The most-requested skills, counted once per posting, to lead the job description with."),
     ]
-    html('<div class="ts-grid c3">' + "".join(
-        f'<div class="ts-card lav"><div class="ts-label">{a}</div><h4>{b}</h4><p>{c}</p></div>' for a, b, c in cards)
-        + "</div>")
-    html('<div class="ts-card"><div class="ts-label">Get started</div>'
-         '<p>Pick a <b>role</b> and <b>location</b> in the panel on the left and press <b>Research market</b>. '
-         'Try <b>Engineer</b> in <b>Texas, USA</b> to see the agent pause and ask.</p></div>')
+    html('<div class="ts-intro">Every brief covers</div><div class="ts-grid c3">' + "".join(
+        f'<div class="ts-card"><div class="ts-label">{a}</div><h4>{b}</h4><p>{c}</p></div>'
+        for a, b, c in cards) + "</div>")
+    html('<div class="ts-cta"><div><b>Start a brief</b><p>Choose a role and location on the left, then select '
+         '<b>Research market</b>. Ambiguous requests such as <b>Engineer</b> in <b>Texas, USA</b> prompt a short '
+         'clarifying question first.</p></div></div>')
 
+def footer() -> None:
+    html('<div class="ts-footer">Data from the Adzuna Jobs API · Figures are computed from live postings, '
+         'each insight shows the postings behind it</div>')
 
 def pause_panel(label: str, text: str) -> None:
     html(f'<div class="ts-pause"><div class="ts-label">⏸ {escape(label)}</div><p>{escape(text)}</p></div>')
 
-
 def _money(v, cur: str) -> str:
     return "n/a" if v is None else f"{cur} {v:,.0f}"
-
 
 def _chip(label: str) -> str:
     cls = "Hard" if label == "Hard to fill" else label
     return f'<span class="ts-chip {escape(cls)}">{escape(label)}</span>'
 
-
 def section(eyebrow: str, title: str) -> None:
     html(f'<div class="ts-sec-eyebrow">{escape(eyebrow)}</div><div class="ts-h">{escape(title)}</div>')
-
 
 def brief(b: dict) -> None:
     s, r, o, n = b["market_stats"], b["recommendations"], b["hiring_outlook"], b["run_notes"]
