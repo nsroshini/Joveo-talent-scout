@@ -1,0 +1,72 @@
+from datetime import datetime, timezone
+
+from scout import salary, skills, stats
+
+
+def test_skill_variants_merge_and_count_once():
+    assert skills.canonical_set(["Postgres", "PostgreSQL", "postgres", "SQL"]) == {"PostgreSQL", "SQL"}
+    assert skills.canonical("MS Excel") == "Excel"
+    assert skills.canonical("dbt") == "Dbt" or skills.canonical("dbt") == "dbt"
+
+
+def test_salary_period_detection():
+    assert salary.detect_period("£15 per hour", 15, "GBP") == ("hourly", "text")
+    assert salary.detect_period("", 45, "USD") == ("hourly", "magnitude")
+    assert salary.detect_period("", 6000, "USD") == ("monthly", "magnitude")
+    assert salary.detect_period("", 90000, "USD") == ("annual", "magnitude")
+    assert salary.detect_period("", 60000, "INR") == ("monthly", "magnitude")
+    assert salary.detect_period("", 900000, "INR") == ("annual", "magnitude")
+
+
+def test_predicted_salary_excluded_and_hourly_annualised():
+    assert salary.annual_salary({"salary_min": 50000, "salary_is_predicted": True}, "USD") is None
+    assert salary.annual_salary({"salary_min": None, "salary_max": None}, "USD") is None
+    s = salary.annual_salary({"salary_min": 20, "salary_max": 30, "salary_is_predicted": False}, "USD")
+    assert s["annual"] == 25 * 2080
+
+
+def test_summarise_quartiles():
+    out = salary.summarise([10, 20, 30, 40, 50])
+    assert out == {"median": 30, "p25": 20, "p75": 40}
+    assert salary.summarise([]) == {"median": None, "p25": None, "p75": None}
+
+
+def test_dedupe_and_title_match():
+    ps = [
+        {"id": "1", "title": "Data Analyst", "company": "A", "location": "X"},
+        {"id": "1", "title": "Data Analyst", "company": "A", "location": "X"},
+        {"id": "2", "title": "Data Analyst ", "company": "a", "location": "x"},  # repost
+        {"id": "3", "title": "Data Engineer", "company": "B", "location": "X"},
+    ]
+    assert [p["id"] for p in stats.dedupe(ps)] == ["1", "3"]
+    assert stats.title_matches("Senior Data Analyst", ["Data Analyst"])
+    assert not stats.title_matches("Data Engineer", ["Data Analyst"])
+
+
+def test_confidence_thresholds():
+    assert stats.confidence_for(30) == "High"
+    assert stats.confidence_for(29) == "Medium"
+    assert stats.confidence_for(10) == "Medium"
+    assert stats.confidence_for(9) == "Low"
+
+
+def test_compute_and_traceability():
+    now = datetime(2026, 12, 12, tzinfo=timezone.utc)
+    postings = [
+        {"id": str(i), "title": "Data Analyst", "company": f"C{i % 3}", "location": "Bangalore",
+         "created": "2026-12-10T00:00:00Z", "salary_min": 600000 + i * 10000, "salary_max": 800000 + i * 10000,
+         "salary_is_predicted": i % 2 == 0, "description": ""}
+        for i in range(12)
+    ]
+    batches = [{"postings": [{"posting_id": str(i), "relevant": i != 11, "skills": ["SQL", "Postgres", "postgresql"]}
+                             for i in range(12)]}]
+    s, facts, _ = stats.compute(postings, batches, "INR", "annual", "Data Analyst", "Bangalore", 30, now=now)
+    assert s["n_relevant"] == 11
+    assert s["n_with_pay"] == 5          # odd ids 1..9 are employer-stated
+    assert s["top_skills"][0]["count"] == 11
+    assert {x["name"] for x in s["top_skills"]} == {"SQL", "PostgreSQL"}
+    ids = {f["id"] for f in facts}
+    assert {"D1", "C1", "C2", "S1"} <= ids
+    d1 = next(f for f in facts if f["id"] == "D1")
+    assert stats.numbers_are_traceable("There are 11 open roles.", [d1["statement"]])
+    assert not stats.numbers_are_traceable("There are 400 open roles.", [d1["statement"]])
