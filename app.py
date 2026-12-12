@@ -9,10 +9,20 @@ import json
 
 import streamlit as st
 
+from scout.catalog import LOCATIONS, ROLES
 from scout.graph import build_graph
 from scout.runner import Session, make_store
 
 st.set_page_config(page_title="Talent Market Scout", page_icon="🔎", layout="wide")
+st.markdown(
+    """<style>
+    /* hide Streamlit's "Press Enter to submit form" hint inside text boxes */
+    [data-testid="InputInstructions"] { display: none; }
+    section[data-testid="stSidebar"] .stForm { border: none; padding: 0; }
+    section[data-testid="stSidebar"] [data-testid="stFormSubmitButton"] button { width: 100%; }
+    </style>""",
+    unsafe_allow_html=True,
+)
 
 
 @st.cache_resource
@@ -34,9 +44,14 @@ st.caption("Turns a hiring request into an evidence-backed market brief from liv
 with st.sidebar:
     st.subheader("Hiring request")
     with st.form("request"):
-        role = st.text_input("Role", placeholder="e.g. Data Analyst")
-        location = st.text_input("Location", placeholder="e.g. Bangalore")
-        seniority = st.selectbox("Seniority (optional)", ["", "junior", "mid", "senior", "lead"])
+        role = st.selectbox("Role", ROLES, index=None, accept_new_options=True,
+                            placeholder="Pick or type a role, e.g. Data Analyst",
+                            help="Scroll the list or start typing to filter it. Not listed? Type it and press Enter.")
+        location = st.selectbox("Location", LOCATIONS, index=None, accept_new_options=True,
+                                placeholder="Pick or type a location, e.g. Bangalore",
+                                help="Cities, states and countries Adzuna covers. Not listed? Type it and press Enter.")
+        seniority = st.selectbox("Seniority (optional)", ["junior", "mid", "senior", "lead"], index=None,
+                                 placeholder="Any level")
         work_mode = st.selectbox("Work mode", ["any", "onsite", "remote", "hybrid"])
         pay_period = st.selectbox("Show pay as", ["annual", "monthly"])
         user = st.text_input("User id (for remembered preferences)", value="default")
@@ -44,7 +59,8 @@ with st.sidebar:
         go = st.form_submit_button("Research market", type="primary")
 
 if go:
-    if not role.strip() or not location.strip():
+    role, location = (role or "").strip(), (location or "").strip()
+    if not role or not location:
         st.sidebar.error("Role and location are required.")
     else:
         ss.session = Session(graph=graph, store=store)
@@ -68,7 +84,7 @@ def resume(value, label):
 
 res = ss.result
 if res is None:
-    st.info("Enter a role and location in the sidebar to start. Try an ambiguous one like **Engineer, Texas** "
+    st.info("Enter a role and location in the sidebar to start. Try an ambiguous one like **Engineer** in **Texas, USA** "
             "to see the agent pause and ask.")
 elif res["status"] == "error":
     st.error(f"The run stopped: {res['error']}")
