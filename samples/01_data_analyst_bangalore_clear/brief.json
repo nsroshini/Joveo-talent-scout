@@ -1,0 +1,209 @@
+{
+  "role": "Data Analyst",
+  "location": "Bangalore",
+  "summary": "The Data Analyst market in Bangalore shows steady activity with 40 relevant postings from the last 30 days across 35 distinct employers. Salary transparency is low with only 4 of 40 postings stating compensation, though the median annual pay sits at INR 1,275,000 for those that do.",
+  "insights": [
+    {
+      "text": "There are 40 relevant Data Analyst postings in Bangalore from the last 30 days, indicating solid market activity for this role.",
+      "dimension": "demand",
+      "confidence": "High",
+      "n_postings": 40,
+      "fact_id": "D1"
+    },
+    {
+      "text": "12 of 40 postings (30%) were posted in the last 7 days, reflecting a recent surge in employer demand.",
+      "dimension": "demand",
+      "confidence": "High",
+      "n_postings": 40,
+      "fact_id": "D2"
+    },
+    {
+      "text": "35 distinct employers are hiring; the top 5 account for 10 of 40 postings (25%), showing that hiring is fairly distributed across companies.",
+      "dimension": "demand",
+      "confidence": "High",
+      "n_postings": 40,
+      "fact_id": "D3"
+    },
+    {
+      "text": "Only 4 of 40 postings (10%) state a salary, meaning you should benchmark carefully as most competitors do not publish compensation.",
+      "dimension": "compensation",
+      "confidence": "High",
+      "n_postings": 40,
+      "fact_id": "C1"
+    },
+    {
+      "text": "Median annual pay is INR 1,275,000; the middle 50% earn INR 1,100,000 to INR 5,888,000, giving you a wide compensation bracket to target depending on seniority.",
+      "dimension": "compensation",
+      "confidence": "Low",
+      "n_postings": 4,
+      "fact_id": "C2"
+    },
+    {
+      "text": "SQL is requested in 3 of 40 analysed postings (8%), highlighting it as a core foundational technical skill to screen for.",
+      "dimension": "skills",
+      "confidence": "Low",
+      "n_postings": 3,
+      "fact_id": "S1"
+    }
+  ],
+  "recommendations": {
+    "suggested_job_title": "Data Analyst",
+    "title_rationale": "Data Analyst is the most frequently observed and standard title in the market data.",
+    "salary_band": {
+      "currency": "INR",
+      "period": "annual",
+      "low": 1100000.0,
+      "median": 1275000.0,
+      "high": 5887500.0,
+      "n_postings": 4
+    },
+    "salary_note": "Based on only 4 postings with stated pay; treat as directional.",
+    "top_skills": [
+      "SQL",
+      "Power BI",
+      "Databricks",
+      "DAX",
+      "PL/SQL"
+    ]
+  },
+  "hiring_outlook": {
+    "label": "Competitive",
+    "reason": "35 distinct employers chasing talent with 40 recent postings indicate that many companies are competing for the same profiles."
+  },
+  "market_stats": {
+    "n_relevant": 40,
+    "n_with_pay": 4,
+    "pay_disclosure_share": 0.1,
+    "currency": "INR",
+    "period": "annual",
+    "salary_median": 1275000.0,
+    "salary_p25": 1100000.0,
+    "salary_p75": 5887500.0,
+    "posted_last_7_days": 12,
+    "posted_last_30_days": 40,
+    "newest_posting": "2026-12-12",
+    "oldest_posting": "2026-11-12",
+    "unique_employers": 35,
+    "top_employers": [
+      {
+        "name": "Eurofins GSC IT DC",
+        "count": 3
+      },
+      {
+        "name": "Euromonitor",
+        "count": 2
+      },
+      {
+        "name": "HyrHub",
+        "count": 2
+      },
+      {
+        "name": "Smiths Detection",
+        "count": 2
+      },
+      {
+        "name": "3M",
+        "count": 1
+      }
+    ],
+    "top_skills": [
+      {
+        "name": "SQL",
+        "count": 3
+      },
+      {
+        "name": "Power BI",
+        "count": 2
+      },
+      {
+        "name": "Databricks",
+        "count": 1
+      },
+      {
+        "name": "DAX",
+        "count": 1
+      },
+      {
+        "name": "PL/SQL",
+        "count": 1
+      },
+      {
+        "name": "Power Query",
+        "count": 1
+      },
+      {
+        "name": "PySpark",
+        "count": 1
+      },
+      {
+        "name": "Python",
+        "count": 1
+      },
+      {
+        "name": "Salesforce",
+        "count": 1
+      },
+      {
+        "name": "SAP",
+        "count": 1
+      }
+    ],
+    "top_titles": [
+      {
+        "name": "Data Analyst",
+        "count": 13
+      },
+      {
+        "name": "Senior Data Analyst",
+        "count": 7
+      },
+      {
+        "name": "(Senior) Data Analyst",
+        "count": 1
+      },
+      {
+        "name": "AI Data Analyst",
+        "count": 1
+      },
+      {
+        "name": "BI/Data Analyst - Power Platform",
+        "count": 1
+      }
+    ],
+    "skills_analysed_postings": 40
+  },
+  "run_notes": {
+    "questions_asked": [],
+    "search_plan": {
+      "title_variants": [
+        "Data Analyst",
+        "Product Data Analyst",
+        "Business Intelligence Analyst"
+      ],
+      "where": "Bangalore",
+      "country_code": "in",
+      "max_days_old": 30,
+      "target_postings": 150,
+      "rationale": "Bangalore is a major tech hub with high volumes of Data Analyst postings, so targeting 150 recent listings using the most common synonym variants will provide a robust talent market brief."
+    },
+    "search_queries": [
+      "Search 'Data Analyst' in 'Bangalore' (in, <= 30d): got 50 postings (Adzuna reports 212 total matches).",
+      "Search 'Product Data Analyst' in 'Bangalore' (in, <= 30d): got 19 postings (Adzuna reports 19 total matches).",
+      "Search 'Business Intelligence Analyst' in 'Bangalore' (in, <= 30d): got 19 postings (Adzuna reports 19 total matches)."
+    ],
+    "retries_used": 0,
+    "postings_fetched": 88,
+    "postings_after_dedupe": 78,
+    "postings_analysed": 40,
+    "assumptions": [
+      "seniority = all levels",
+      "work_mode = any",
+      "25 deduplicated postings were excluded because their title matched none of the searched titles (e.g. engineer or scientist roles returned by keyword search).",
+      "13 title-matched postings were judged off-target by the model and excluded.",
+      "The jobs API returns only the first ~500 characters of each description, so skill counts are a lower bound: a skill listed further down a posting is not seen."
+    ],
+    "errors": [],
+    "data_source": "Adzuna Jobs API",
+    "generated_at": "2026-12-12T13:25:22+00:00"
+  }
+}

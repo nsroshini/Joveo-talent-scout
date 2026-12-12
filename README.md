@@ -1,0 +1,194 @@
+# Talent Market Scout Agent
+
+A human-in-the-loop agent built with **LangGraph** and **LangChain** that turns a hiring request
+("Data Analyst, Bangalore") into an evidence-backed talent market brief: how many jobs are open,
+what they pay, which skills employers want, and how hard the role will be to hire.
+
+It asks the user when the request is ambiguous, lets them approve the search plan, fetches live
+postings from the **Adzuna Jobs API** through a tool the model calls, broadens the search when
+there are too few results, analyses postings in parallel batches, and writes a structured brief
+(JSON + Markdown) where every number is computed from the postings.
+
+---
+
+## How it works
+
+```mermaid
+graph TD;
+  START([start]) --> load_preferences
+  load_preferences --> assess_clarity
+  assess_clarity -. clear .-> plan_search
+  assess_clarity -. ambiguous .-> clarify["clarify ⏸ interrupt()"]
+  clarify --> assess_clarity
+  plan_search --> review_plan["review_plan ⏸ interrupt() (optional)"]
+  review_plan -. feedback .-> plan_search
+  review_plan -. approved .-> fetch_agent
+  fetch_agent -. tool calls .-> tools["tools (ToolNode: search_jobs)"]
+  fetch_agent -. no calls .-> collect
+  tools --> collect
+  collect -. too few, retries < 2 .-> broaden
+  broaden --> fetch_agent
+  collect -. "enough / retries used: Send() x N" .-> analyse_batch
+  collect -. zero postings .-> merge_stats
+  analyse_batch --> merge_stats
+  merge_stats --> write_brief
+  write_brief --> save_preferences
+  save_preferences --> END([end])
+```
+
+| Node | What it does |
+|---|---|
+| `load_preferences` | Reads remembered preferences (pay period, currency, last country) from a LangGraph **Store** |
+| `assess_clarity` | LLM → `ClarityCheck` (structured output): is the role/location specific? Normalises the request, lists 1–3 questions if not. A deterministic guard always asks when the role is a bare generic title ("Engineer", "Manager", "Analyst"...) |
+| `clarify` | **HITL pause #1**: `interrupt()` with the questions; resumed with `Command(resume=answers)`, then loops back to `assess_clarity` so a vague answer is re-checked (max 2 rounds, then proceeds on a stated assumption) |
+| `plan_search` | LLM → `SearchPlan`: title variants, location, date range, target postings |
+| `review_plan` | **HITL pause #2** (optional): approve, edit the plan fields, or give free-text feedback to re-plan |
+| `fetch_agent` | Model with the `search_jobs` `@tool` bound decides which calls to make (titles, pages, radius, dates) |
+| `tools` | LangGraph `ToolNode` executes the calls against Adzuna |
+| `collect` | Dedupes (Adzuna id + title/company/location reposts) across attempts; first-pass relevance filter on title |
+| `broaden` | Appends a broaden instruction; the model chooses how (adjacent titles, wider dates, wider region). At most 2 times |
+| `analyse_batch` | Runs in parallel via **`Send`**: LLM → `BatchAnalysis` (relevance + canonical skills per posting), 40 postings per batch |
+| `merge_stats` | Pure Python: salary normalisation, median and middle 50%, pay disclosure share, recency, top employers, skill counts, evidence facts with confidence |
+| `write_brief` | LLM → `BriefDraft` (wording, outlook, title); assembled with the computed numbers into a validated `MarketBrief` |
+| `save_preferences` | Writes preferences back to the Store |
+
+### Key design decisions
+
+- **Numbers come from code, words from the model.** The LLM never computes a statistic. `stats.py`
+  turns postings into numbered *facts* (e.g. `C2: Median annual pay is INR 900,000 ... from 41 postings`),
+  each with the count behind it and a rule-based confidence. The model writes insights that cite a
+  `fact_id`; any insight or summary containing a number that does not appear in its source fact is
+  replaced by the fact itself (`numbers_are_traceable`). So every number in a brief traces back to postings.
+- **Both routing decisions are conditional edges** (`route_clarity`, `route_enough`), not logic hidden in a prompt.
+- **The model judges ambiguity, but code backs it up where it matters.** In live testing Gemini once treated
+  "Engineer, Texas" as clear and silently assumed software engineering. A bare generic title now always triggers
+  the pause (`_is_generic_role` in `nodes.py`); subtler cases (a US state vs a metro) stay with the model.
+- **Relevance is filtered twice:** a cheap title match against the plan's title variants, then the LLM's
+  per-posting `relevant` flag, which removes adjacent jobs that share a word (Business Analyst for Data Analyst).
+  The run notes report how many postings each step removed, so the counts add up.
+- **The tool returns `content_and_artifact`.** The model sees a one-line summary per call (cheap on tokens);
+  the full postings ride along as the `ToolMessage` artifact for the graph.
+- **The analysis fan-out uses `Send`**, and an `operator.add` reducer on `batch_results` merges the results.
+  Batching is always on (40 per call) because smaller batches give more reliable structured output;
+  this also covers the "more than 200 postings" requirement.
+- **Graceful degradation everywhere:** Adzuna 429/5xx/timeouts retry with exponential backoff (`tenacity`) and then
+  return an error string to the model instead of raising; failed LLM calls fall back to a second Gemini model
+  (`with_fallbacks`); a failed analysis batch is recorded and the run continues; a failed brief writer
+  falls back to a template brief built from the facts.
+
+### Confidence thresholds
+
+| Tag | Rule | Why |
+|---|---|---|
+| High | ≥ 30 postings behind the finding | a median or share over 30+ points moves only a few % if one posting changes |
+| Medium | 10–29 postings | directionally right, but one large employer can still skew it |
+| Low | < 10 postings | anecdotal; directional only |
+
+Salary confidence is also downgraded one level when the middle 50% spread exceeds 80% of the median
+(the postings are probably describing different levels of job). A skill's confidence is capped by the
+number of postings analysed.
+
+### Salary handling
+- Adzuna *predicted* salaries are excluded: they are a model estimate, not pay the employer disclosed.
+- Value = midpoint of min/max. Period comes from text cues ("per hour", "per month", "LPA") or, failing that,
+  from per-currency magnitude thresholds (INR 60,000 is monthly, USD 60,000 is annual), then annualised
+  (hourly × 2080, daily × 260, monthly × 12). Every inference is listed in the run notes.
+- Pay is reported in the country's currency (one currency per brief); no FX conversion.
+
+---
+
+## Setup
+
+Requires Python 3.10+.
+
+```bash
+git clone <this repo> && cd joveo-talent-scout
+python -m venv .venv
+# Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env    # then fill in the keys
+```
+
+Keys (both free, no card):
+- **Adzuna**: https://developer.adzuna.com/signup → `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`
+- **Gemini**: https://aistudio.google.com/apikey → `GOOGLE_API_KEY`
+
+Models: `gemini-3.5-flash`, with `gemini-3.5-flash-lite` as the fallback (override with `GEMINI_MODEL` /
+`GEMINI_FALLBACK_MODEL`). New AI Studio keys can no longer call the 2.5 models.
+
+Adzuna quota: a run makes one call per title variant per page (typically 3–8 calls). Responses are cached
+on disk for 24 hours (`data/adzuna_cache/`, `ADZUNA_CACHE_HOURS`), so repeating a search costs nothing.
+`ADZUNA_MAX_PAGES` caps pages per search on a small quota.
+
+## Run
+
+**Web UI** (handles both pauses):
+```bash
+streamlit run app.py
+```
+
+**CLI** (interactive):
+```bash
+python cli.py "Data Analyst" "Bangalore"
+python cli.py "Engineer" "Texas" --review-plan
+```
+
+**CLI** (scripted answers, saves the outputs):
+```bash
+python cli.py "Engineer" "Texas" --answer "Software engineer" --answer "Whole state" --save samples/my_run
+```
+Options: `--seniority`, `--work-mode`, `--pay-period monthly`, `--currency`, `--user <id>`.
+
+**Tests** (offline; the LLM and Adzuna are faked, so no keys or cost):
+```bash
+pytest -q
+```
+They cover the clarify interrupt/resume, plan review, the broaden-twice loop, Adzuna failure, >200 postings batching,
+the number-traceability guard, salary normalisation and skill merging.
+
+## Samples
+
+`samples/` holds two runs, each with `brief.json`, `brief.md` and `transcript.json` (the questions asked and answers given):
+- `01_data_analyst_bangalore_clear/`: clear request, goes straight through (no pauses).
+- `02_engineer_texas_ambiguous/`: triggers the clarifying pause ("Which kind of engineer?"), then the
+  plan-approval pause. Both were produced from live Adzuna data on 2026-12-12.
+
+## Project layout
+```
+scout/
+  graph.py     StateGraph wiring (nodes, conditional edges, checkpointer, store)
+  state.py     typed state (ScoutState) and the Send payload
+  nodes.py     node functions and routing functions
+  tools.py     search_jobs @tool (content_and_artifact)
+  adzuna.py    API client with retry/backoff
+  schemas.py   Pydantic models (LLM outputs and the final MarketBrief)
+  stats.py     dedupe, relevance, statistics, facts, confidence, traceability check
+  salary.py    salary period detection and annualisation
+  skills.py    skill canonicalisation (Postgres → PostgreSQL)
+  prompts.py   all prompts
+  render.py    Markdown rendering
+  runner.py    run/resume helper + JSON-persisted Store
+app.py         Streamlit UI
+cli.py         command-line runner
+tests/         offline tests
+```
+
+## Known limitations
+- **Adzuna descriptions are snippets (~500 characters)**, so skill extraction sees only part of each posting;
+  skills listed lower down an ad are under-counted.
+- **Coverage is limited to Adzuna's 19 countries.** Other locations prompt the user to pick a supported one.
+- **The outlook is a judgment from demand-side signals** (volume, recency, employer count). There is no
+  candidate-supply data, so "plenty of talent" is inferred, not measured.
+- **Period inference by magnitude can misclassify** unusual salaries (e.g. a very low annual salary read as monthly).
+  The run notes say how many were inferred.
+- **No FX conversion:** pay stays in the local currency.
+- **The first-pass relevance filter is title-based**, so an oddly titled relevant posting can be dropped before the LLM sees it.
+- **Runs are not fully reproducible.** Even at temperature 0, Gemini can choose different title variants or
+  ask different questions for the same request, so two runs of one request can differ by a few postings.
+  Whether "Texas" (state vs metro) is asked about is also left to the model.
+- **Small pay samples.** In India few postings state pay (12% for Data Analyst, Bangalore), so salary bands often
+  rest on fewer than 10 postings; the brief marks them Low confidence.
+- **One page per title by default.** For very common roles Adzuna reports thousands of matches, but the plan
+  targets ~150 postings to keep the quota and LLM cost down; the brief describes the sample, not the whole market.
+- **The checkpointer is in-memory (`MemorySaver`)**, so a paused run cannot be resumed after the process restarts.
+  Preferences *do* persist (the Store is saved to `data/preferences.json`).
