@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 import time
 from pathlib import Path
 
@@ -55,7 +54,7 @@ def search_page(
     results_per_page: int = 50,
 ) -> dict:
     if not (config.ADZUNA_APP_ID and config.ADZUNA_APP_KEY):
-        raise AdzunaError("ADZUNA_APP_ID / ADZUNA_APP_KEY are not set in .env")
+        raise AdzunaError("ADZUNA_APP_ID / ADZUNA_APP_KEY are not set: add them to .env (local) or to the app's Secrets (Streamlit Cloud)")
     country = country.lower().strip()
     if country not in config.COUNTRY_CURRENCY:
         raise AdzunaError(
@@ -92,7 +91,7 @@ def search_page(
 # The free/trial Adzuna tier has a small call quota, so identical searches are served from
 # disk for CACHE_HOURS. Keys are hashed without credentials. Set ADZUNA_CACHE_HOURS=0 to disable.
 CACHE_DIR = Path(__file__).resolve().parent.parent / "data" / "adzuna_cache"
-CACHE_HOURS = float(os.getenv("ADZUNA_CACHE_HOURS", "24"))
+CACHE_HOURS = float(config.setting("ADZUNA_CACHE_HOURS", "24"))
 
 
 def _cache_path(url: str, params: dict) -> Path:

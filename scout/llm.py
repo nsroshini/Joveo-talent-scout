@@ -18,7 +18,7 @@ from . import config
 @lru_cache(maxsize=4)
 def chat(model: str | None = None) -> ChatGoogleGenerativeAI:
     if not config.GOOGLE_API_KEY:
-        raise RuntimeError("GOOGLE_API_KEY is not set in .env")
+        raise RuntimeError("GOOGLE_API_KEY is not set: add it to .env (local) or to the app's Secrets (Streamlit Cloud: Manage app > Settings > Secrets)")
     return ChatGoogleGenerativeAI(
         model=model or config.GEMINI_MODEL,
         google_api_key=config.GOOGLE_API_KEY,
