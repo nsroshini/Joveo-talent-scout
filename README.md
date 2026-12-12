@@ -62,7 +62,8 @@ graph TD;
 - **Both routing decisions are conditional edges** (`route_clarity`, `route_enough`), not logic hidden in a prompt.
 - **The model judges ambiguity, but code backs it up where it matters.** In live testing Gemini once treated
   "Engineer, Texas" as clear and silently assumed software engineering. A bare generic title now always triggers
-  the pause (`_is_generic_role` in `nodes.py`); subtler cases (a US state vs a metro) stay with the model.
+  the pause (`_is_generic_role` in `nodes.py`), and so does a bare US state ("Texas": whole state or one
+  metro?, `_bare_us_state`). Subtler cases stay with the model.
 - **Relevance is filtered twice:** a cheap title match against the plan's title variants, then the LLM's
   per-posting `relevant` flag, which removes adjacent jobs that share a word (Business Analyst for Data Analyst).
   The run notes report how many postings each step removed, so the counts add up.
@@ -185,7 +186,6 @@ tests/         offline tests
 - **The first-pass relevance filter is title-based**, so an oddly titled relevant posting can be dropped before the LLM sees it.
 - **Runs are not fully reproducible.** Even at temperature 0, Gemini can choose different title variants or
   ask different questions for the same request, so two runs of one request can differ by a few postings.
-  Whether "Texas" (state vs metro) is asked about is also left to the model.
 - **Small pay samples.** In India few postings state pay (12% for Data Analyst, Bangalore), so salary bands often
   rest on fewer than 10 postings; the brief marks them Low confidence.
 - **One page per title by default.** For very common roles Adzuna reports thousands of matches, but the plan

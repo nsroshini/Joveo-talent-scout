@@ -97,6 +97,13 @@ def assess_clarity(state: ScoutState) -> dict:
         if not any(_mentions_role(q, req["role"]) for q in check.questions):
             check.questions = [_generic_role_question(req["role"])] + check.questions[:2]
         check.reasoning = f"'{req['role']}' alone covers several different occupations. " + (check.reasoning or "")
+    # Same idea for location: a bare US state ("Texas") could mean the whole state or one metro.
+    state_name = _bare_us_state(req.get("location", ""))
+    if not qa and state_name:
+        check.is_clear = False
+        if not any(state_name.lower() in q.lower() for q in check.questions):
+            check.questions = check.questions[:2] + [_state_question(state_name)]
+        check.reasoning = (check.reasoning or "") + f" '{state_name}' could mean the whole state or one metro area."
     if not check.is_clear and not check.questions:
         check.questions = ["Could you make the role and location more specific?"]
 
@@ -148,6 +155,42 @@ def _mentions_role(question: str, role: str) -> bool:
 def _generic_role_question(role: str) -> str:
     word = next(iter(_role_core(role))).rstrip("s")
     return f"Which kind of {word} do you mean: {GENERIC_ROLES[word]}?"
+
+
+US_STATE_METROS = {
+    "alabama": "Birmingham or Huntsville", "alaska": "Anchorage", "arizona": "Phoenix or Tucson",
+    "arkansas": "Little Rock", "california": "Los Angeles, San Francisco or San Diego", "colorado": "Denver",
+    "connecticut": "Hartford or Stamford", "delaware": "Wilmington", "florida": "Miami, Tampa or Orlando",
+    "georgia": "Atlanta", "hawaii": "Honolulu", "idaho": "Boise", "illinois": "Chicago",
+    "indiana": "Indianapolis", "iowa": "Des Moines", "kansas": "Wichita or Kansas City", "kentucky": "Louisville",
+    "louisiana": "New Orleans or Baton Rouge", "maine": "Portland", "maryland": "Baltimore",
+    "massachusetts": "Boston", "michigan": "Detroit or Grand Rapids", "minnesota": "Minneapolis",
+    "mississippi": "Jackson", "missouri": "St. Louis or Kansas City", "montana": "Billings",
+    "nebraska": "Omaha", "nevada": "Las Vegas or Reno", "new hampshire": "Manchester", "new jersey": "Newark or Jersey City",
+    "new mexico": "Albuquerque", "new york": "New York City or Buffalo", "north carolina": "Charlotte or Raleigh",
+    "north dakota": "Fargo", "ohio": "Columbus, Cleveland or Cincinnati", "oklahoma": "Oklahoma City or Tulsa",
+    "oregon": "Portland", "pennsylvania": "Philadelphia or Pittsburgh", "rhode island": "Providence",
+    "south carolina": "Charleston or Columbia", "south dakota": "Sioux Falls", "tennessee": "Nashville or Memphis",
+    "texas": "Houston, Dallas or Austin", "utah": "Salt Lake City", "vermont": "Burlington",
+    "virginia": "Richmond or Arlington", "washington": "Seattle or Spokane", "west virginia": "Charleston",
+    "wisconsin": "Milwaukee or Madison", "wyoming": "Cheyenne",
+}
+_COUNTRY_SUFFIXES = (", usa", ", us", ", united states", " usa", " us")
+
+
+def _bare_us_state(location: str) -> str | None:
+    """'Texas' / 'Texas, USA' -> 'Texas'; 'Austin, TX' or 'Washington DC' -> None."""
+    loc = " ".join((location or "").lower().replace(".", "").split())
+    for suffix in _COUNTRY_SUFFIXES:
+        if loc.endswith(suffix):
+            loc = loc[: -len(suffix)].strip(" ,")
+            break
+    return loc.title() if loc in US_STATE_METROS else None
+
+
+def _state_question(state_name: str) -> str:
+    return (f"Do you mean all of {state_name}, or one metro area such as "
+            f"{US_STATE_METROS[state_name.lower()]}?")
 
 
 def route_clarity(state: ScoutState) -> str:

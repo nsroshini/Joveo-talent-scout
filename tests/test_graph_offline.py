@@ -167,3 +167,19 @@ def test_generic_role_always_pauses_even_if_model_says_clear(monkeypatch):
     out = nodes.assess_clarity({"request": {"role": "Engineer", "location": "Texas"},
                                 "qa_log": [{"question": "Which kind?", "answer": "software"}], "clarify_rounds": 1})
     assert out["clarity"]["is_clear"] is True
+
+
+def test_bare_us_state_always_asks_whole_state_or_metro(monkeypatch):
+    class AlwaysClear:
+        def invoke(self, messages):
+            return schemas.ClarityCheck(is_clear=True, reasoning="ok", questions=[],
+                                        normalized=schemas.NormalizedRequest(
+                                            role="Data Analyst", location="Texas", country_code="us"))
+    monkeypatch.setattr(nodes, "structured", lambda schema: AlwaysClear())
+    for loc in ["Texas", "Texas, USA", "texas, us"]:
+        out = nodes.assess_clarity({"request": {"role": "Data Analyst", "location": loc}})
+        assert out["clarity"]["is_clear"] is False, loc
+        assert "Houston" in out["clarity"]["questions"][-1]
+    for loc in ["Austin, TX, USA", "Bangalore, India", "Washington DC", "New York City, NY, USA"]:
+        out = nodes.assess_clarity({"request": {"role": "Data Analyst", "location": loc}})
+        assert out["clarity"]["is_clear"] is True, loc
