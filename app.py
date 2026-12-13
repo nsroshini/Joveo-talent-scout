@@ -54,9 +54,9 @@ with st.sidebar:
                                      "salary at the latest ECB rate before the median and band are computed.")
         pay_period = c4.selectbox("Show pay as", ["annual", "monthly"])
         review = st.toggle("Approve the search plan before fetching", value=True)
-        with st.expander("Advanced"):
-            user = st.text_input("User id", value="default",
-                                 help="Preferences such as pay period are remembered per user id across runs.")
+        user = st.text_input("User id (optional)", placeholder="default",
+                             help="Preferences such as pay period and currency are remembered per user id "
+                                  "across runs. Leave it empty to use the shared 'default' profile.")
         go = st.form_submit_button("Research market", type="primary")
 
 if go:
