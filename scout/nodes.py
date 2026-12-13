@@ -86,9 +86,12 @@ def assess_clarity(state: ScoutState) -> dict:
     unsupported = check.normalized.country_code not in config.COUNTRY_CURRENCY
     if unsupported:
         check.is_clear = False
+        supported = ", ".join(sorted(config.COUNTRY_CURRENCY))
         check.questions = [
+            f"Which country and city should we search for '{req.get('location')}'? Supported countries: {supported}."
+            if not check.normalized.country_code else
             f"Our jobs data source does not cover '{req.get('location')}'. Which location should we use? "
-            f"Supported countries: {', '.join(sorted(config.COUNTRY_CURRENCY))}."
+            f"Supported countries: {supported}."
         ]
     # Deterministic guard: the model sometimes waves through a bare generic title ("Engineer").
     # The LLM decides the subtle cases; this one is too important to the brief to leave to sampling.
