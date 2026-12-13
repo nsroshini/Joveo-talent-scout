@@ -62,6 +62,14 @@ ANALYSE_SYSTEM = """You analyse job postings for a talent market brief. For EACH
   for. Use canonical names ("PostgreSQL" not "Postgres", "Excel" not "MS Excel",
   "JavaScript" not "JS"). List each skill once. Skip generic filler ("team player",
   "hard-working"). Use only what the text says; if the text names no skills, return [].
+- employer_type: what kind of company the employer is, judged from the company name and text.
+    product = builds and sells its own products or platforms (e.g. Google, Flipkart, Swiggy,
+              Atlassian, a SaaS start-up, a manufacturer or bank hiring for its own teams)
+    service = sells services to other companies: IT services and outsourcing (TCS, Infosys,
+              Wipro, Accenture, Cognizant, Capgemini), consulting, and staffing or recruitment
+              agencies posting on behalf of a client
+    other   = government, hospitals, schools, non-profits, or you cannot tell
+  Do not guess from the name alone when it is unfamiliar and the text gives no clue: use other.
 Return one entry per posting, using the posting_id exactly as given."""
 
 BRIEF_SYSTEM = """You write a talent market brief that a customer success manager hands to a client.

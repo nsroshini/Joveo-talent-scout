@@ -85,3 +85,20 @@ def test_pay_converted_per_posting_before_median():
     assert usd["salary_median"] == local["salary_median"] * 0.01 == 9000
     c2 = next(f for f in facts if f["id"] == "C2")
     assert "USD 9,000" in c2["statement"] and "converted from INR" in c2["statement"]
+
+
+def test_employer_type_majority_and_mix():
+    now = datetime(2026, 12, 12, tzinfo=timezone.utc)
+    rows = [("Acme", "product"), ("Acme", "product"), ("Acme", "service"), ("TCS", "service"), ("Mystery", "other"),
+            ("Unknown", "product")]
+    postings = [{"id": str(i), "title": "Data Analyst", "company": c, "location": "X", "created": "2026-12-10T00:00:00Z",
+                 "description": ""} for i, (c, _) in enumerate(rows)]
+    batches = [{"postings": [{"posting_id": str(i), "relevant": True, "skills": [], "employer_type": t}
+                             for i, (_, t) in enumerate(rows)]}]
+    s, facts, _ = stats.compute(postings, batches, "INR", "annual", "Data Analyst", "X", 30, now=now)
+    types = {e["name"]: e["type"] for e in s["employers"]}
+    assert types == {"Acme": "product", "TCS": "service", "Mystery": "other"}   # "Unknown" is not listed
+    assert s["employer_mix"] == {"product": 3, "service": 1, "other": 2}         # Unknown company counts as other
+    d4 = next(f for f in facts if f["id"] == "D4")
+    assert d4["confidence"] == "Low" and "3 of 6 postings (50%) are from product companies" in d4["statement"]
+    assert stats.employer_type_from_votes(__import__("collections").Counter(product=1, service=1)) == "product"

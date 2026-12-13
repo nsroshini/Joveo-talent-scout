@@ -159,6 +159,19 @@ def compute(
         analysed += 1
         skill_counts.update(skills.canonical_set(a.get("skills", [])))
 
+    # ---- who is hiring: each employer gets the type most of its analysed postings were given
+    votes: dict[str, Counter] = {}
+    for p in relevant:
+        a = analysis.get(p["id"])
+        if a and p.get("company") and p["company"] != "Unknown":
+            votes.setdefault(p["company"], Counter())[a.get("employer_type") or "other"] += 1
+    employer_type = {c: employer_type_from_votes(v) for c, v in votes.items()}
+    all_employers = [{"name": e["name"], "count": e["count"], "type": employer_type.get(e["name"], "other")}
+                     for e in top(employers, len(employers))]
+    mix = Counter({"product": 0, "service": 0, "other": 0})
+    for p in relevant:
+        mix[employer_type.get(p.get("company"), "other")] += 1
+
     stats = {
         "n_relevant": n,
         "n_with_pay": len(pays),
@@ -177,11 +190,22 @@ def compute(
         "oldest_posting": min(dates).date().isoformat() if dates else None,
         "unique_employers": len(employers),
         "top_employers": top(employers, 5),
+        "employers": all_employers,
+        "employer_mix": dict(mix),
+        "employers_classified": len(employer_type),
         "top_skills": top(skill_counts, 10),
         "top_titles": top(titles, 5),
         "skills_analysed_postings": analysed,
     }
     return stats, build_facts(stats, role, location, max_days_old), assumptions
+
+
+TYPE_ORDER = ["product", "service", "other"]
+
+
+def employer_type_from_votes(votes: Counter) -> str:
+    """Majority label across an employer's postings; ties go to product, then service."""
+    return max(TYPE_ORDER, key=lambda t: (votes.get(t, 0), -TYPE_ORDER.index(t)))
 
 
 def build_facts(s: dict, role: str, location: str, max_days_old: int) -> list[dict]:
@@ -210,6 +234,16 @@ def build_facts(s: dict, role: str, location: str, max_days_old: int) -> list[di
         add("D3", "demand",
             f"{s['unique_employers']} distinct employers are hiring; the top 5 account for {top5} of {n} postings ({fmt_pct(top5, n)}). Most active: {top}.",
             n, confidence_for(n), f"{n} postings")
+
+    if s.get("employers_classified"):
+        mix, by_type = s["employer_mix"], Counter(e["type"] for e in s["employers"])
+        conf = _min_conf(confidence_for(n), "Medium")
+        add("D4", "demand",
+            f"{mix['product']} of {n} postings ({fmt_pct(mix['product'], n)}) are from product companies "
+            f"({by_type['product']} employers) and {mix['service']} ({fmt_pct(mix['service'], n)}) from service "
+            f"companies such as IT services, consulting and staffing firms ({by_type['service']} employers); "
+            f"{mix['other']} ({fmt_pct(mix['other'], n)}) are from other or unclear employers.",
+            n, conf, f"{n} postings; company type is judged by the model from the name and posting text, so capped at Medium")
 
     k = s["n_with_pay"]
     add("C1", "compensation", f"{k} of {n} postings ({fmt_pct(k, n)}) state a salary.",

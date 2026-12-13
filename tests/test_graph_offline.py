@@ -14,6 +14,9 @@ from langgraph.store.memory import InMemoryStore
 _ids = itertools.count()
 
 
+FAKE_TYPES = {"Co0": "product", "Co1": "product", "Co2": "service"}
+
+
 class FakeStructured:
     def __init__(self, schema):
         self.schema = schema
@@ -39,7 +42,8 @@ class FakeStructured:
             import json
             posts = json.loads(text.split("Postings:\n", 1)[1])
             return schemas.BatchAnalysis(postings=[
-                schemas.PostingAnalysis(posting_id=p["posting_id"], relevant=True, skills=["Python", "postgres"])
+                schemas.PostingAnalysis(posting_id=p["posting_id"], relevant=True, skills=["Python", "postgres"],
+                                        employer_type=FAKE_TYPES.get(p["company"], "other"))
                 for p in posts])
         if self.schema is schemas.BriefDraft:
             return schemas.BriefDraft(
@@ -96,6 +100,11 @@ def test_clear_request_goes_straight_through(monkeypatch):
     assert all("12345" not in i["text"] for i in b["insights"])
     assert b["recommendations"]["top_skills"][:2] == ["PostgreSQL", "Python"]
     assert b["recommendations"]["salary_band"]["n_postings"] == 45
+    s = b["market_stats"]
+    assert len(s["employers"]) == 7 and sum(e["count"] for e in s["employers"]) == 45
+    assert {e["name"]: e["type"] for e in s["employers"]}["Co2"] == "service"
+    assert s["employer_mix"] == {"product": 14, "service": 7, "other": 24}   # Co0, Co1 / Co2 / Co3-Co6
+    assert "## Who is hiring" in r["markdown"]
 
 
 def test_ambiguous_request_pauses_and_resumes_with_plan_review(monkeypatch):

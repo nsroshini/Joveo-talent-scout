@@ -47,7 +47,7 @@ graph TD;
 | `tools` | LangGraph `ToolNode` executes the calls against Adzuna |
 | `collect` | Dedupes (Adzuna id + title/company/location reposts) across attempts; first-pass relevance filter on title |
 | `broaden` | Appends a broaden instruction; the model chooses how (adjacent titles, wider dates, wider region). At most 2 times |
-| `analyse_batch` | Runs in parallel via **`Send`**: LLM → `BatchAnalysis` (relevance + canonical skills per posting), 40 postings per batch |
+| `analyse_batch` | Runs in parallel via **`Send`**: LLM → `BatchAnalysis` (relevance, canonical skills and employer type, product / service / other, per posting), 40 postings per batch. Python then gives each company its majority type and counts postings per type for the **Who is hiring** section, which lists every hiring company |
 | `merge_stats` | Pure Python: salary normalisation, median and middle 50%, pay disclosure share, recency, top employers, skill counts, evidence facts with confidence |
 | `write_brief` | LLM → `BriefDraft` (wording, outlook, title); assembled with the computed numbers into a validated `MarketBrief` |
 | `save_preferences` | Writes preferences back to the Store |
@@ -186,6 +186,8 @@ tests/         offline tests
 - **Coverage is limited to Adzuna's 19 countries.** Other locations prompt the user to pick a supported one.
 - **The outlook is a judgment from demand-side signals** (volume, recency, employer count). There is no
   candidate-supply data, so "plenty of talent" is inferred, not measured.
+- **Product vs service is a model judgement** from the company name and the ~500-character snippet. Staffing agencies count as
+  service even though they hire for a client. The fact is capped at Medium confidence for this reason.
 - **Period inference by magnitude can misclassify** unusual salaries (e.g. a very low annual salary read as monthly).
   The run notes say how many were inferred.
 - **Currency conversion uses one daily reference rate.** It does not adjust for purchasing power or cost of living,

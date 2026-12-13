@@ -14,6 +14,7 @@ from typing import Literal, Optional
 from pydantic import BaseModel, Field
 
 Confidence = Literal["High", "Medium", "Low"]
+EmployerType = Literal["product", "service", "other"]
 OutlookLabel = Literal["Favourable", "Competitive", "Hard to fill"]
 
 
@@ -47,6 +48,11 @@ class PostingAnalysis(BaseModel):
     posting_id: str
     relevant: bool = Field(description="False if the posting is clearly a different job from the target role.")
     skills: list[str] = Field(description="Concrete skills/tools/certifications required, canonical names, each once.")
+    employer_type: EmployerType = Field(
+        default="other",
+        description="product = the employer builds and sells its own products or platforms; service = it sells "
+                    "services to other companies (IT services, consulting, outsourcing, staffing/recruitment "
+                    "agencies); other = public sector, hospitals, schools, or not clear.")
 
 
 class BatchAnalysis(BaseModel):
@@ -108,6 +114,12 @@ class CountItem(BaseModel):
     count: int
 
 
+class EmployerItem(BaseModel):
+    name: str
+    count: int = Field(description="Relevant postings from this employer")
+    type: EmployerType
+
+
 class MarketStats(BaseModel):
     n_relevant: int
     n_with_pay: int
@@ -126,6 +138,8 @@ class MarketStats(BaseModel):
     oldest_posting: Optional[str] = None
     unique_employers: int
     top_employers: list[CountItem]
+    employers: list[EmployerItem] = Field(default_factory=list, description="Every employer with a relevant posting")
+    employer_mix: dict[str, int] = Field(default_factory=dict, description="Relevant postings per employer type")
     top_skills: list[CountItem]
     top_titles: list[CountItem]
     skills_analysed_postings: int = Field(description="Postings whose skills were successfully extracted")

@@ -96,6 +96,11 @@ section[data-testid="stSidebar"] label p { font-weight: 600; color: var(--navy);
 /* table-ish rows */
 .ts-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px dashed var(--line); font-size: .92rem; }
 .ts-row:last-child { border-bottom: none; }
+.ts-scroll { max-height: 330px; overflow-y: auto; padding-right: 6px; }
+.ts-mix { display: flex; height: 10px; border-radius: 999px; overflow: hidden; background: var(--lav2); margin: 4px 0 16px; }
+.ts-mix .product { background: var(--indigo); } .ts-mix .service { background: #E0459B; } .ts-mix .other { background: #C9C6DD; }
+.ts-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; }
+.ts-dot.product { background: var(--indigo); } .ts-dot.service { background: #E0459B; } .ts-dot.other { background: #C9C6DD; }
 .ts-row span:first-child { color: var(--muted); }
 .ts-row { gap: 12px; }
 .ts-row span:last-child { color: var(--navy); font-weight: 600; text-align: right; white-space: nowrap; font-size: .86rem; }
@@ -206,6 +211,8 @@ def brief(b: dict) -> None:
          f'<div class="ts-card"><div class="ts-label">Salary band</div>{band_html}</div>'
          f'<div class="ts-card"><div class="ts-label">Lead the JD with</div>{skills}</div></div>')
 
+    employers_section(s)
+
     section("Evidence", "Market numbers")
     rows = [("Relevant postings", f'{s["n_relevant"]:,}'),
             ("Posted in last 7 / 30 days", f'{s["posted_last_7_days"]} / {s["posted_last_30_days"]}'),
@@ -225,3 +232,34 @@ def brief(b: dict) -> None:
          f'<div class="ts-card"><div class="ts-label">Most-requested skills</div>{sk}'
          f'<p style="font-size:.8rem;margin-top:4px">Counted once per posting, {s["skills_analysed_postings"]} postings analysed.</p></div>'
          "</div>")
+
+
+EMPLOYER_GROUPS = [
+    ("product", "Product-based", "Build and sell their own products or platforms"),
+    ("service", "Service-based", "IT services, consulting, outsourcing and staffing firms"),
+    ("other", "Other or unclear", "Public sector, healthcare, education, or not enough to tell"),
+]
+
+
+def employers_section(s: dict) -> None:
+    """Every hiring employer, split into product-based, service-based and other."""
+    employers, mix, n = s.get("employers") or [], s.get("employer_mix") or {}, s["n_relevant"]
+    if not employers:
+        return
+    section("Who is hiring", f"All {len(employers)} hiring companies")
+    if n:
+        bar = "".join(f'<div class="{t}" style="width:{100 * mix.get(t, 0) / n:.2f}%"></div>' for t, _, _ in EMPLOYER_GROUPS)
+        legend = " &nbsp; ".join(f'<span class="ts-dot {t}"></span>{label} {mix.get(t, 0)} postings '
+                                 f'({round(100 * mix.get(t, 0) / n)}%)' for t, label, _ in EMPLOYER_GROUPS)
+        html(f'<p style="font-size:.88rem;color:var(--navy);margin:0">{legend}</p><div class="ts-mix">{bar}</div>')
+    cards = []
+    for t, label, desc in EMPLOYER_GROUPS:
+        group = [e for e in employers if e["type"] == t]
+        rows = "".join(f'<div class="ts-row"><span>{escape(e["name"])}</span><span>{e["count"]}</span></div>'
+                       for e in group) or "<p>None found.</p>"
+        cards.append(f'<div class="ts-card"><div class="ts-label"><span class="ts-dot {t}"></span>{label} · '
+                     f'{len(group)} companies</div><p style="font-size:.8rem;margin-bottom:6px">{desc}</p>'
+                     f'<div class="ts-scroll">{rows}</div></div>')
+    html('<div class="ts-grid c3" style="margin-bottom:8px">' + "".join(cards) + "</div>"
+         '<p style="font-size:.8rem;margin:0 0 18px">Company type is judged by the model from the company name '
+         'and posting text, so treat it as a guide. Numbers are relevant postings per company.</p>')
