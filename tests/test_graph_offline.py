@@ -202,3 +202,45 @@ def test_local_choice_skips_conversion(monkeypatch):
     monkeypatch.setattr("scout.runner.persist_store", lambda s: None)
     b = new_session().start({"role": "Data Analyst", "location": "Bangalore", "currency": "LOCAL"})["brief"]
     assert b["market_stats"]["currency"] == "INR" and b["market_stats"]["fx_rate"] is None
+
+
+def test_back_returns_to_previous_pause_and_forks(monkeypatch):
+    monkeypatch.setattr("scout.runner.persist_store", lambda s: None)
+    s = new_session()
+    r = s.start({"role": "Engineer", "location": "Texas"}, review_plan=True)
+    assert r["interrupt"]["type"] == "clarify" and not s.can_go_back()
+    r = s.resume(["Software engineer"])
+    assert r["interrupt"]["type"] == "plan_review" and s.can_go_back()
+
+    r = s.back()                                   # plan review -> clarify, with the old answer kept
+    assert r["interrupt"]["type"] == "clarify"
+    assert s.previous_answer() == ["Software engineer"]
+
+    r = s.resume(["Software engineer, backend"])   # a new answer forks from the clarify checkpoint
+    assert r["interrupt"]["type"] == "plan_review"
+    r = s.resume("approve")
+    assert r["status"] == "done"
+    qa = r["brief"]["run_notes"]["questions_asked"]
+    assert [q["answer"] for q in qa] == ["Software engineer, backend", "Approved"]   # old answer gone
+
+    r = s.back()                                   # results -> plan review
+    assert r["interrupt"]["type"] == "plan_review"
+    assert s.resume("approve")["status"] == "done"
+
+
+def test_reopen_after_failed_resume(monkeypatch):
+    monkeypatch.setattr("scout.runner.persist_store", lambda s: None)
+    s = new_session()
+    r = s.start({"role": "Data Analyst", "location": "Bangalore"}, review_plan=True)
+    assert r["interrupt"]["type"] == "plan_review" and s.previous_kind() is None
+
+    real_compute = nodes.stats.compute
+
+    def boom(*a, **k):
+        raise RuntimeError("unexpected failure")
+    monkeypatch.setattr(nodes.stats, "compute", boom)
+    with pytest.raises(RuntimeError):
+        s.resume("approve")
+    monkeypatch.setattr(nodes.stats, "compute", real_compute)
+    assert s.reopen()["interrupt"]["type"] == "plan_review"
+    assert s.resume("approve")["status"] == "done"

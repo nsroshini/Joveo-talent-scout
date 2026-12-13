@@ -74,6 +74,34 @@ if go:
                 ss.result = {"status": "error", "error": str(e)}
 
 
+BACK_LABELS = {"clarify": "Back to the questions", "plan_review": "Back to the search plan"}
+
+
+def go_back(after_error: bool = False):
+    """Previous pause if there is one, otherwise the start page (the sidebar keeps the request).
+    After an error, return to the pause where it happened."""
+    prev = None
+    if ss.session:
+        try:
+            prev = ss.session.reopen() if after_error else ss.session.back()
+        except Exception:
+            prev = None
+    ss.result = prev
+    if prev is None:
+        ss.session = None
+    st.rerun()
+
+
+def back_button(key: str, after_error: bool = False):
+    if after_error:
+        label = "Back" if ss.session and ss.session.history else "Back to start"
+    else:
+        kind = ss.session.previous_kind() if ss.session else None
+        label = BACK_LABELS.get(kind, "Back to start")
+    if st.button(label, key=key, icon=":material/arrow_back:"):
+        go_back(after_error)
+
+
 def resume(value, label):
     with st.spinner(label):
         try:
@@ -92,14 +120,19 @@ if res is None:
 
 elif res["status"] == "error":
     st.error(f"The run stopped: {res['error']}")
+    back_button("back_error", after_error=True)
 
 elif res["status"] == "paused" and res["interrupt"]["type"] == "clarify":
     intr = res["interrupt"]
     ui.pause_panel("The agent needs a bit more detail", intr.get("reason") or "Answer below to continue.")
+    before = ss.session.previous_answer() or []
     with st.form("clarify"):
-        answers = [st.text_input(q, key=f"a{i}", placeholder="Your answer") for i, q in enumerate(intr["questions"])]
+        answers = [st.text_input(q, key=f"a{len(ss.session.history)}_{i}", placeholder="Your answer",
+                                 value=before[i] if isinstance(before, list) and i < len(before) else "")
+                   for i, q in enumerate(intr["questions"])]
         if st.form_submit_button("Continue", type="primary"):
             resume(answers, "Re-checking the request...")
+    back_button("back_clarify")
 
 elif res["status"] == "paused" and res["interrupt"]["type"] == "plan_review":
     plan = res["interrupt"]["plan"]
@@ -116,9 +149,11 @@ elif res["status"] == "paused" and res["interrupt"]["type"] == "plan_review":
             unchanged = all(edited[k] == plan[k] for k in edited)
             resume("approve" if unchanged else {"plan": edited},
                    "Fetching postings, analysing them in parallel batches and writing the brief (about a minute)...")
+    back_button("back_plan")
 
 else:
     brief = res["brief"]
+    back_button("back_top")
     ui.brief(brief)
 
     ui.section("Transparency", "Run notes")

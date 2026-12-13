@@ -130,6 +130,9 @@ on disk for 24 hours (`data/adzuna_cache/`, `ADZUNA_CACHE_HOURS`), so repeating 
 ```bash
 streamlit run app.py
 ```
+Each screen has a **Back** button. Going back uses LangGraph time travel: `Session.back()` forks the thread from the
+earlier pause's checkpoint (`update_state`) and re-enters that pause, so a new answer replaces the old one in state.
+Your earlier answers are filled in, and re-entering a pause makes no LLM or Adzuna call.
 
 **CLI** (interactive):
 ```bash
@@ -171,7 +174,7 @@ scout/
   skills.py    skill canonicalisation (Postgres → PostgreSQL)
   prompts.py   all prompts
   render.py    Markdown rendering
-  runner.py    run/resume helper + JSON-persisted Store
+  runner.py    run/resume/back helper + JSON-persisted Store
 app.py         Streamlit UI
 cli.py         command-line runner
 tests/         offline tests

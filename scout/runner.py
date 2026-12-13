@@ -32,7 +32,13 @@ def persist_store(store: InMemoryStore) -> None:
 
 
 class Session:
-    """One agent run on one thread. `step()` runs until the graph pauses or finishes."""
+    """One agent run on one thread. `start()`/`resume()` run until the graph pauses or finishes.
+
+    Every result is kept in `history` with the checkpoint it came from, so `back()` can return to
+    an earlier pause. `back()` forks the thread from that checkpoint (LangGraph time travel): it
+    copies the checkpoint into a new branch without the answer saved there, and re-enters the
+    pause, so the next answer replaces the old one. Re-entering a pause runs no LLM or API call.
+    """
 
     def __init__(self, graph=None, store=None):
         self.store = store or make_store()
@@ -43,20 +49,61 @@ class Session:
             "max_concurrency": config.MAX_PARALLEL_LLM_CALLS,
             "recursion_limit": 60,
         }
+        self.history: list[dict] = []   # [{"result", "checkpoint", "answer"}], oldest first
 
     def start(self, request: dict, review_plan: bool = False) -> dict:
-        return self._run({"request": request, "review_plan": review_plan})
+        return self._run({"request": request, "review_plan": review_plan}, self.config)
 
     def resume(self, value) -> dict:
-        return self._run(Command(resume=value))
+        if self.history:
+            self.history[-1]["answer"] = value
+        return self._run(Command(resume=value), self.config)
 
-    def _run(self, payload) -> dict:
-        result = self.graph.invoke(payload, self.config)
+    def can_go_back(self) -> bool:
+        return len(self.history) > 1
+
+    def back(self) -> dict | None:
+        """Return to the previous pause (with the answer given there), or None if there is none."""
+        if not self.can_go_back():
+            return None
+        self.history.pop()
+        return self.reopen()
+
+    def reopen(self) -> dict | None:
+        """Re-enter the latest pause, e.g. after a resume failed part-way."""
+        if not self.history:
+            return None
+        entry = self.history[-1]
+        # A new checkpoint on top of the paused one: same state, no saved answer. Then run up to
+        # the pause again (the paused node interrupts straight away).
+        self.graph.update_state({"configurable": dict(entry["checkpoint"])}, {})
+        result = self.graph.invoke(None, self.config)
+        if not result.get("__interrupt__"):
+            raise RuntimeError("Going back did not stop at the earlier pause.")
+        entry["checkpoint"] = self.graph.get_state(self.config).config["configurable"]
+        return entry["result"]
+
+    def previous_kind(self) -> str | None:
+        """Type of the pause `back()` would return to: 'clarify', 'plan_review' or None."""
+        if not self.can_go_back():
+            return None
+        return self.history[-2]["result"].get("interrupt", {}).get("type")
+
+    def previous_answer(self):
+        """What the user answered last time at the current pause, if they came back to it."""
+        return self.history[-1].get("answer") if self.history else None
+
+    def _run(self, payload, cfg) -> dict:
+        result = self.graph.invoke(payload, cfg)
         interrupts = result.get("__interrupt__")
         if interrupts:
-            return {"status": "paused", "interrupt": interrupts[0].value}
-        persist_store(self.store)
-        return {"status": "done", "brief": result["brief"], "markdown": result["brief_markdown"]}
+            out = {"status": "paused", "interrupt": interrupts[0].value}
+        else:
+            persist_store(self.store)
+            out = {"status": "done", "brief": result["brief"], "markdown": result["brief_markdown"]}
+        checkpoint = self.graph.get_state(self.config).config["configurable"]
+        self.history.append({"result": out, "checkpoint": checkpoint, "answer": None})
+        return out
 
     def state(self) -> dict:
         return self.graph.get_state(self.config).values
