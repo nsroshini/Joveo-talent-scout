@@ -106,8 +106,12 @@ def compute(
     location: str,
     max_days_old: int,
     now: Optional[datetime] = None,
+    fx: Optional[dict] = None,
 ) -> tuple[dict, list[dict], list[str]]:
-    """Return (MarketStats dict, facts, assumptions)."""
+    """Return (MarketStats dict, facts, assumptions).
+
+    `currency` is the currency postings use; period detection works in it. If `fx` (from
+    fx.conversion) is given, each posting's annual pay is converted before medians are taken."""
     now = now or datetime.now(timezone.utc)
     assumptions: list[str] = []
 
@@ -142,7 +146,8 @@ def compute(
     if pays and any(p.get("salary_is_predicted") for p in relevant):
         assumptions.append("Salaries estimated by Adzuna (not stated by the employer) were excluded from pay figures.")
     divisor = 12 if period == "monthly" else 1
-    pay = salary.summarise([v / divisor for v in pays])
+    rate = fx["rate"] if fx else 1.0
+    pay = salary.summarise([v * rate / divisor for v in pays])
 
     # ---- skills (counted once per posting)
     skill_counts: Counter = Counter()
@@ -158,7 +163,10 @@ def compute(
         "n_relevant": n,
         "n_with_pay": len(pays),
         "pay_disclosure_share": round(len(pays) / n, 3) if n else 0.0,
-        "currency": currency,
+        "currency": fx["target"] if fx else currency,
+        "source_currency": currency,
+        "fx_rate": fx["rate"] if fx else None,
+        "fx_date": fx["date"] if fx else None,
         "period": period,
         "salary_median": pay["median"],
         "salary_p25": pay["p25"],
@@ -208,6 +216,7 @@ def build_facts(s: dict, role: str, location: str, max_days_old: int) -> list[di
         n, confidence_for(n), f"share over {n} postings")
     if k and s["salary_median"] is not None:
         cur, per = s["currency"], s["period"]
+        converted = f", converted from {s['source_currency']}" if s.get("fx_rate") else ""
         conf = confidence_for(k)
         why = f"{k} postings with stated pay"
         spread = (s["salary_p75"] - s["salary_p25"]) / s["salary_median"] if s["salary_median"] else 0
@@ -216,7 +225,7 @@ def build_facts(s: dict, role: str, location: str, max_days_old: int) -> list[di
             why += f"; wide spread (middle 50% is {round(spread * 100)}% of median) so downgraded"
         add("C2", "compensation",
             f"Median {per} pay is {fmt_money(s['salary_median'], cur)}; the middle 50% earn "
-            f"{fmt_money(s['salary_p25'], cur)} to {fmt_money(s['salary_p75'], cur)} (from {k} postings with stated pay).",
+            f"{fmt_money(s['salary_p25'], cur)} to {fmt_money(s['salary_p75'], cur)} (from {k} postings with stated pay{converted}).",
             k, conf, why)
 
     m = s["skills_analysed_postings"]

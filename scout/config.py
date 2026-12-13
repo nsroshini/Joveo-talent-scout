@@ -46,6 +46,8 @@ COUNTRY_CURRENCY = {
     "it": "EUR", "mx": "MXN", "nl": "EUR", "nz": "NZD", "pl": "PLN", "sg": "SGD",
     "za": "ZAR",
 }
+# Currencies pay can be shown in (every currency Adzuna reports in), for the UI dropdown.
+CURRENCIES = sorted(set(COUNTRY_CURRENCY.values()))
 
 # --- Graph limits -----------------------------------------------------------
 MAX_CLARIFY_ROUNDS = 2       # after this many rounds we proceed on stated assumptions

@@ -183,3 +183,22 @@ def test_bare_us_state_always_asks_whole_state_or_metro(monkeypatch):
     for loc in ["Austin, TX, USA", "Bangalore, India", "Washington DC", "New York City, NY, USA"]:
         out = nodes.assess_clarity({"request": {"role": "Data Analyst", "location": loc}})
         assert out["clarity"]["is_clear"] is True, loc
+
+
+def test_chosen_currency_converts_pay(monkeypatch):
+    monkeypatch.setattr("scout.runner.persist_store", lambda s: None)
+    monkeypatch.setattr(nodes.fx, "rates", lambda: ({"EUR": 1.0, "USD": 1.0, "INR": 100.0}, "2026-12-11", "test rates"))
+    local = new_session().start({"role": "Data Analyst", "location": "Bangalore"})["brief"]
+    usd = new_session().start({"role": "Data Analyst", "location": "Bangalore", "currency": "USD"})["brief"]
+    assert local["market_stats"]["currency"] == "INR"
+    s = usd["market_stats"]
+    assert s["currency"] == "USD" and s["fx_rate"] == 0.01
+    assert s["salary_median"] == local["market_stats"]["salary_median"] / 100
+    assert usd["recommendations"]["salary_band"]["currency"] == "USD"
+    assert any("converted to USD" in a for a in usd["run_notes"]["assumptions"])
+
+
+def test_local_choice_skips_conversion(monkeypatch):
+    monkeypatch.setattr("scout.runner.persist_store", lambda s: None)
+    b = new_session().start({"role": "Data Analyst", "location": "Bangalore", "currency": "LOCAL"})["brief"]
+    assert b["market_stats"]["currency"] == "INR" and b["market_stats"]["fx_rate"] is None

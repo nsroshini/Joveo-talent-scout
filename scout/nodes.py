@@ -14,7 +14,7 @@ from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, Tool
 from langgraph.config import get_store
 from langgraph.types import Send, interrupt
 
-from . import config, prompts, render, stats
+from . import config, fx, prompts, render, stats
 from .llm import structured, with_tools
 from .schemas import (
     BatchAnalysis,
@@ -391,10 +391,24 @@ def merge_stats(state: ScoutState) -> dict:
     plan, prefs, req = state["plan"], state.get("preferences", {}), state["request"]
     currency = config.COUNTRY_CURRENCY[plan["country_code"]]
     period = "monthly" if prefs.get("pay_period") == "monthly" else "annual"
+    errors = []
+    wanted = (prefs.get("currency") or "").upper()
+    conv = None
+    if wanted and wanted not in ("LOCAL", currency):
+        try:
+            conv = fx.conversion(currency, wanted)
+        except Exception as e:
+            errors.append(f"Could not convert pay to {wanted} ({type(e).__name__}); pay is shown in {currency}.")
     market, facts, assumptions = stats.compute(
         state.get("postings", []), state.get("batch_results", []), currency, period,
         state["normalized"]["role"], plan["where"] or plan["country_code"].upper(), plan["max_days_old"],
+        fx=conv,
     )
+    if conv:
+        assumptions.append(
+            f"Postings state pay in {currency}; each salary was converted to {wanted} at 1 {currency} = "
+            f"{fx.fmt_rate(conv['rate'])} {wanted} ({conv['origin']}, {conv['date']}) before the median and "
+            f"middle 50% were computed. Period (hourly/monthly/annual) was detected in {currency} first.")
     title_dropped = state.get("postings_after_dedupe", 0) - len(state.get("postings", []))
     if title_dropped > 0:
         assumptions.insert(0, f"{title_dropped} deduplicated postings were excluded because their title matched none of "
@@ -403,10 +417,7 @@ def merge_stats(state: ScoutState) -> dict:
     if descs and sum(len(d) >= 495 for d in descs) / len(descs) > 0.5:
         assumptions.append("The jobs API returns only the first ~500 characters of each description, so skill counts "
                            "are a lower bound: a skill listed further down a posting is not seen.")
-    wanted = (prefs.get("currency") or "").upper()
-    if wanted and wanted != currency:
-        assumptions.append(f"Pay is reported in {currency} (the currency postings use); no conversion to {wanted} was applied.")
-    return {"stats": market, "facts": facts, "assumptions": assumptions}
+    return {"stats": market, "facts": facts, "assumptions": assumptions, "errors": errors}
 
 
 # =========================================================================== step 5: brief

@@ -94,7 +94,10 @@ number of postings analysed.
 - Value = midpoint of min/max. Period comes from text cues ("per hour", "per month", "LPA") or, failing that,
   from per-currency magnitude thresholds (INR 60,000 is monthly, USD 60,000 is annual), then annualised
   (hourly × 2080, daily × 260, monthly × 12). Every inference is listed in the run notes.
-- Pay is reported in the country's currency (one currency per brief); no FX conversion.
+- Pay is reported in the postings' currency by default. If another currency is picked, each posting's annualised
+  salary is converted at the latest ECB reference rate (Frankfurter API, free, no key, cached 24h) **before** the
+  median and middle 50% are computed. The period is detected in the original currency first, and the run notes
+  state the rate, its date and its source.
 
 ---
 
@@ -138,7 +141,7 @@ python cli.py "Engineer" "Texas" --review-plan
 ```bash
 python cli.py "Engineer" "Texas" --answer "Software engineer" --answer "Whole state" --save samples/my_run
 ```
-Options: `--seniority`, `--work-mode`, `--pay-period monthly`, `--currency`, `--user <id>`.
+Options: `--seniority`, `--work-mode`, `--pay-period monthly`, `--currency USD`, `--user <id>`.
 
 **Tests** (offline; the LLM and Adzuna are faked, so no keys or cost):
 ```bash
@@ -182,7 +185,8 @@ tests/         offline tests
   candidate-supply data, so "plenty of talent" is inferred, not measured.
 - **Period inference by magnitude can misclassify** unusual salaries (e.g. a very low annual salary read as monthly).
   The run notes say how many were inferred.
-- **No FX conversion:** pay stays in the local currency.
+- **Currency conversion uses one daily reference rate.** It does not adjust for purchasing power or cost of living,
+  so a converted figure shows what the pay is worth in another currency, not what an equivalent role pays there.
 - **The first-pass relevance filter is title-based**, so an oddly titled relevant posting can be dropped before the LLM sees it.
 - **Runs are not fully reproducible.** Even at temperature 0, Gemini can choose different title variants or
   ask different questions for the same request, so two runs of one request can differ by a few postings.

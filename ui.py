@@ -11,6 +11,8 @@ from html import escape
 
 import streamlit as st
 
+from scout.fx import fmt_rate
+
 CSS = """
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Inter:wght@400;500;600&display=swap');
@@ -168,6 +170,8 @@ def brief(b: dict) -> None:
     pay = (f'{_money(s["salary_median"], s["currency"])}' if s.get("salary_median") is not None else "Not enough data")
     pay_sub = (f'median {s["period"]} pay · {s["n_with_pay"]} postings' if s.get("salary_median") is not None
                else "too few postings state pay")
+    if s.get("fx_rate") and s.get("salary_median") is not None:
+        pay_sub += f' · from {s["source_currency"]}'
     share = round(s["pay_disclosure_share"] * 100)
     kpis = [
         ("Relevant postings", f'{s["n_relevant"]:,}', f'last {n["search_plan"]["max_days_old"] if n.get("search_plan") else 30} days'),
@@ -209,6 +213,8 @@ def brief(b: dict) -> None:
             ("Postings stating pay", f'{s["n_with_pay"]} ({share}%)')]
     if s.get("salary_median") is not None:
         rows.append((f'Middle 50% ({s["period"]})', f'{_money(s["salary_p25"], s["currency"])} – {_money(s["salary_p75"], s["currency"])}'))
+    if s.get("fx_rate"):
+        rows.append(("Exchange rate", f'1 {s["source_currency"]} = {fmt_rate(s["fx_rate"])} {s["currency"]} ({s["fx_date"]})'))
     emp = "".join(f'<div class="ts-row"><span>{escape(e["name"])}</span><span>{e["count"]}</span></div>'
                   for e in s["top_employers"]) or "<p>n/a</p>"
     sk = "".join(f'<span class="ts-skill">{escape(k["name"])}<i>{k["count"]}</i></span>' for k in s["top_skills"]) or "<p>n/a</p>"

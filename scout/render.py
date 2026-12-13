@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from .fx import fmt_rate
 from .schemas import MarketBrief
 
 BADGE = {"High": "🟢 High", "Medium": "🟡 Medium", "Low": "⚪ Low"}
@@ -42,6 +43,8 @@ def to_markdown(b: MarketBrief) -> str:
     if s.salary_median is not None:
         out.append(f"| Median {s.period} pay | {_money(s.salary_median, s.currency)} |")
         out.append(f"| Middle 50% | {_money(s.salary_p25, s.currency)} to {_money(s.salary_p75, s.currency)} |")
+    if s.fx_rate:
+        out.append(f"| Exchange rate | 1 {s.source_currency} = {fmt_rate(s.fx_rate)} {s.currency} (ECB, {s.fx_date}) |")
     out.append("")
     if s.top_employers:
         out += ["**Top hiring employers:** " + ", ".join(f"{e.name} ({e.count})" for e in s.top_employers), ""]

@@ -34,7 +34,7 @@ def main() -> int:
     ap.add_argument("location")
     ap.add_argument("--seniority")
     ap.add_argument("--work-mode", choices=["onsite", "remote", "hybrid", "any"])
-    ap.add_argument("--currency")
+    ap.add_argument("--currency", type=str.upper, help="show pay in this currency, e.g. USD (default: the postings' own)")
     ap.add_argument("--pay-period", choices=["annual", "monthly"])
     ap.add_argument("--user", default="default", help="user id for remembered preferences")
     ap.add_argument("--review-plan", action="store_true", help="pause to approve/edit the search plan")

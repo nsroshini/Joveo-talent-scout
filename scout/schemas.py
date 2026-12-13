@@ -112,7 +112,10 @@ class MarketStats(BaseModel):
     n_relevant: int
     n_with_pay: int
     pay_disclosure_share: float
-    currency: str
+    currency: str = Field(description="Currency the pay figures are shown in")
+    source_currency: Optional[str] = Field(default=None, description="Currency the postings state pay in")
+    fx_rate: Optional[float] = Field(default=None, description="Units of `currency` per unit of `source_currency`, if converted")
+    fx_date: Optional[str] = None
     period: Literal["annual", "monthly"]
     salary_median: Optional[float] = None
     salary_p25: Optional[float] = None

@@ -61,4 +61,4 @@ restarts.
 3. Replace `MemorySaver` with a SQLite or Postgres checkpointer, so a paused run survives a restart.
 4. Create an evaluation set of about 30 requests with expected outcomes (should it pause? which titles?) and run
    it on every prompt change. Prompt fixes like the Business Analyst one should be tested, not spot-checked.
-5. Add FX conversion and multiple locations per brief, for clients comparing markets.
+5. Add multiple locations per brief, for clients comparing markets (pay can already be converted to one currency).

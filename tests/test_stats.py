@@ -70,3 +70,18 @@ def test_compute_and_traceability():
     d1 = next(f for f in facts if f["id"] == "D1")
     assert stats.numbers_are_traceable("There are 11 open roles.", [d1["statement"]])
     assert not stats.numbers_are_traceable("There are 400 open roles.", [d1["statement"]])
+
+
+def test_pay_converted_per_posting_before_median():
+    now = datetime(2026, 12, 12, tzinfo=timezone.utc)
+    postings = [{"id": str(i), "title": "Data Analyst", "company": "C", "location": "Bangalore",
+                 "created": "2026-12-10T00:00:00Z", "salary_min": v, "salary_max": v, "salary_is_predicted": False,
+                 "description": ""} for i, v in enumerate([600000, 900000, 1200000])]
+    fx = {"source": "INR", "target": "USD", "rate": 0.01, "date": "2026-12-11", "origin": "test"}
+    local, _, _ = stats.compute(postings, [], "INR", "annual", "Data Analyst", "Bangalore", 30, now=now)
+    usd, facts, _ = stats.compute(postings, [], "INR", "annual", "Data Analyst", "Bangalore", 30, now=now, fx=fx)
+    assert local["currency"] == "INR" and local["fx_rate"] is None
+    assert usd["currency"] == "USD" and usd["source_currency"] == "INR"
+    assert usd["salary_median"] == local["salary_median"] * 0.01 == 9000
+    c2 = next(f for f in facts if f["id"] == "C2")
+    assert "USD 9,000" in c2["statement"] and "converted from INR" in c2["statement"]

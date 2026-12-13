@@ -12,6 +12,8 @@ import streamlit as st
 
 import ui
 from scout.catalog import LOCATIONS, ROLES
+from scout.config import CURRENCIES
+from scout.fx import CURRENCY_NAMES
 from scout.graph import build_graph
 from scout.runner import Session, make_store
 
@@ -45,7 +47,12 @@ with st.sidebar:
         c1, c2 = st.columns(2)
         seniority = c1.selectbox("Seniority", ["junior", "mid", "senior", "lead"], index=None, placeholder="Any")
         work_mode = c2.selectbox("Work mode", ["any", "onsite", "remote", "hybrid"])
-        pay_period = st.selectbox("Show pay as", ["annual", "monthly"])
+        c3, c4 = st.columns(2)
+        currency = c3.selectbox("Pay currency", ["LOCAL"] + CURRENCIES,
+                                format_func=lambda c: "Local" if c == "LOCAL" else f"{c} · {CURRENCY_NAMES.get(c, c)}",
+                                help="Local keeps the currency the postings use. Any other choice converts each "
+                                     "salary at the latest ECB rate before the median and band are computed.")
+        pay_period = c4.selectbox("Show pay as", ["annual", "monthly"])
         review = st.toggle("Approve the search plan before fetching", value=True)
         with st.expander("Advanced"):
             user = st.text_input("User id", value="default",
@@ -59,7 +66,7 @@ if go:
     else:
         ss.session = Session(graph=graph, store=store)
         req = {"role": role, "location": location, "seniority": seniority or None, "work_mode": work_mode,
-               "pay_period": pay_period, "user_id": user or "default"}
+               "pay_period": pay_period, "currency": currency, "user_id": user or "default"}
         with st.spinner("Reading the request..."):
             try:
                 ss.result = ss.session.start({k: v for k, v in req.items() if v}, review_plan=review)
