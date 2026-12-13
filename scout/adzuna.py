@@ -76,8 +76,12 @@ def search_page(
     cached = _cache_read(url, params)
     if cached is not None:
         return cached
+    if calls_today() >= config.ADZUNA_DAILY_CALL_CAP:
+        raise AdzunaError(f"The app's daily limit of {config.ADZUNA_DAILY_CALL_CAP} live Adzuna calls is used up "
+                          f"(it protects the free quota). Searches made in the last 24 hours still work from cache.")
     try:
         data = _get(url, params)
+        _record_call()
         _cache_write(url, params, data)
         return data
     except requests.HTTPError as e:
@@ -141,3 +145,31 @@ def normalise(raw: dict, country: str, query: str) -> dict:
         "country": country,
         "query": query,
     }
+
+
+# ---------------------------------------------------------------- usage counter
+USAGE_FILE = CACHE_DIR.parent / "adzuna_usage.json"
+
+
+def usage() -> dict:
+    """{"total": live calls ever recorded on this machine, "days": {"YYYY-MM-DD": calls}}."""
+    try:
+        return json.loads(USAGE_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {"total": 0, "days": {}}
+
+
+def calls_today() -> int:
+    return usage()["days"].get(time.strftime("%Y-%m-%d"), 0)
+
+
+def _record_call() -> None:
+    try:
+        u = usage()
+        day = time.strftime("%Y-%m-%d")
+        u["total"] = u.get("total", 0) + 1
+        u["days"][day] = u["days"].get(day, 0) + 1
+        USAGE_FILE.parent.mkdir(parents=True, exist_ok=True)
+        USAGE_FILE.write_text(json.dumps(u), encoding="utf-8")
+    except OSError:
+        pass

@@ -96,6 +96,13 @@ section[data-testid="stSidebar"] label p { font-weight: 600; color: var(--navy);
 /* table-ish rows */
 .ts-row { display: flex; justify-content: space-between; padding: 7px 0; border-bottom: 1px dashed var(--line); font-size: .92rem; }
 .ts-row:last-child { border-bottom: none; }
+.ts-bars { display: flex; align-items: flex-end; gap: 10px; height: 130px; margin: 10px 0 6px; }
+.ts-bars .col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+.ts-bars .b { width: 100%; background: linear-gradient(180deg, #6C5CE7, var(--indigo)); border-radius: 6px 6px 0 0; min-height: 2px; }
+.ts-bars .c { font: 600 .8rem 'Inter'; color: var(--navy); margin-bottom: 4px; }
+.ts-bars .l { font-size: .72rem; color: var(--muted); margin-top: 5px; }
+.ts-quota { font-size: .78rem; color: var(--muted); background: #fff; border: 1px solid var(--line);
+  border-radius: 10px; padding: 8px 10px; margin: 10px 0; line-height: 1.45; }
 .ts-scroll { max-height: 330px; overflow-y: auto; padding-right: 6px; }
 .ts-mix { display: flex; height: 10px; border-radius: 999px; overflow: hidden; background: var(--lav2); margin: 4px 0 16px; }
 .ts-mix .product { background: var(--indigo); } .ts-mix .service { background: #E0459B; } .ts-mix .other { background: #C9C6DD; }
@@ -148,9 +155,10 @@ def welcome() -> None:
          '<b>Research market</b>. Ambiguous requests such as <b>Engineer</b> in <b>Texas, USA</b> prompt a short '
          'clarifying question first.</p></div></div>')
 
-def footer() -> None:
+def footer(version: str = "") -> None:
+    ver = f" · Build {escape(version)}" if version else ""
     html('<div class="ts-footer">Data from the Adzuna Jobs API · Figures are computed from live postings, '
-         'each insight shows the postings behind it</div>')
+         f'each insight shows the postings behind it{ver}</div>')
 
 def pause_panel(label: str, text: str) -> None:
     html(f'<div class="ts-pause"><div class="ts-label">⏸ {escape(label)}</div><p>{escape(text)}</p></div>')
@@ -175,8 +183,8 @@ def brief(b: dict) -> None:
     pay = (f'{_money(s["salary_median"], s["currency"])}' if s.get("salary_median") is not None else "Not enough data")
     pay_sub = (f'median {s["period"]} pay · {s["n_with_pay"]} postings' if s.get("salary_median") is not None
                else "too few postings state pay")
-    if s.get("fx_rate") and s.get("salary_median") is not None:
-        pay_sub += f' · from {s["source_currency"]}'
+    if s.get("fx_rate") and s.get("salary_median_local") is not None:
+        pay_sub += f' · {_money(s["salary_median_local"], s["source_currency"])} locally'
     share = round(s["pay_disclosure_share"] * 100)
     kpis = [
         ("Relevant postings", f'{s["n_relevant"]:,}', f'last {n["search_plan"]["max_days_old"] if n.get("search_plan") else 30} days'),
@@ -220,6 +228,9 @@ def brief(b: dict) -> None:
             ("Postings stating pay", f'{s["n_with_pay"]} ({share}%)')]
     if s.get("salary_median") is not None:
         rows.append((f'Middle 50% ({s["period"]})', f'{_money(s["salary_p25"], s["currency"])} – {_money(s["salary_p75"], s["currency"])}'))
+    if s.get("fx_rate") and s.get("salary_p25_local") is not None:
+        rows.append((f'Middle 50% in {s["source_currency"]}',
+                     f'{_money(s["salary_p25_local"], s["source_currency"])} – {_money(s["salary_p75_local"], s["source_currency"])}'))
     if s.get("fx_rate"):
         rows.append(("Exchange rate", f'1 {s["source_currency"]} = {fmt_rate(s["fx_rate"])} {s["currency"]} ({s["fx_date"]})'))
     emp = "".join(f'<div class="ts-row"><span>{escape(e["name"])}</span><span>{e["count"]}</span></div>'
@@ -232,6 +243,34 @@ def brief(b: dict) -> None:
          f'<div class="ts-card"><div class="ts-label">Most-requested skills</div>{sk}'
          f'<p style="font-size:.8rem;margin-top:4px">Counted once per posting, {s["skills_analysed_postings"]} postings analysed.</p></div>'
          "</div>")
+    trend_and_levels(s)
+
+
+def _week_label(weeks_ago: int) -> str:
+    return "this week" if weeks_ago == 0 else f"{weeks_ago}w ago"
+
+
+def trend_and_levels(s: dict) -> None:
+    """Postings per week (bar chart) and median pay by seniority."""
+    weekly = s.get("weekly_postings") or []
+    cards = []
+    if len(weekly) >= 2:
+        top_count = max(w["count"] for w in weekly) or 1
+        cols = "".join(
+            f'<div class="col"><div class="c">{w["count"]}</div><div class="b" style="height:{70 * w["count"] / top_count:.0f}%"></div>'
+            f'<div class="l">{_week_label(w["weeks_ago"])}</div></div>' for w in weekly)
+        cards.append('<div class="ts-card"><div class="ts-label">Postings per week</div><div class="ts-bars">' + cols +
+                     '</div><p style="font-size:.78rem">Relevant postings by posting date. Counts reflect what the '
+                     'searches returned, so read the shape rather than the totals.</p></div>')
+    levels = s.get("pay_by_seniority") or []
+    if levels:
+        rows = "".join(f'<div class="ts-row"><span>{lv["level"].title()} · {lv["n"]} postings</span>'
+                       f'<span>{_money(lv["median"], s["currency"])}</span></div>' for lv in levels)
+        cards.append(f'<div class="ts-card"><div class="ts-label">Median {escape(s["period"])} pay by seniority</div>{rows}'
+                     '<p style="font-size:.78rem;margin-top:6px">Level is read from the job title (Junior, Senior, Lead…); '
+                     'titles with no level count as mid. Levels with fewer than 3 stated salaries are left out.</p></div>')
+    if cards:
+        html('<div class="ts-grid c2">' + "".join(cards) + "</div>")
 
 
 EMPLOYER_GROUPS = [
@@ -241,8 +280,8 @@ EMPLOYER_GROUPS = [
 ]
 
 
-def employers_section(s: dict) -> None:
-    """Every hiring employer, split into product-based, service-based and other."""
+def employers_section(s: dict, key: str = "emp") -> None:
+    """Every hiring employer, split into product-based, service-based and other, with search and sort."""
     employers, mix, n = s.get("employers") or [], s.get("employer_mix") or {}, s["n_relevant"]
     if not employers:
         return
@@ -252,14 +291,86 @@ def employers_section(s: dict) -> None:
         legend = " &nbsp; ".join(f'<span class="ts-dot {t}"></span>{label} {mix.get(t, 0)} postings '
                                  f'({round(100 * mix.get(t, 0) / n)}%)' for t, label, _ in EMPLOYER_GROUPS)
         html(f'<p style="font-size:.88rem;color:var(--navy);margin:0">{legend}</p><div class="ts-mix">{bar}</div>')
+    c1, c2 = st.columns([3, 1])
+    query = c1.text_input("Find a company", key=f"{key}_q", placeholder="Type part of a company name",
+                          label_visibility="collapsed").strip().lower()
+    order = c2.selectbox("Sort", ["Most postings", "A to Z"], key=f"{key}_sort", label_visibility="collapsed")
+    shown = [e for e in employers if query in e["name"].lower()]
+    if order == "A to Z":
+        shown = sorted(shown, key=lambda e: e["name"].lower())
     cards = []
     for t, label, desc in EMPLOYER_GROUPS:
-        group = [e for e in employers if e["type"] == t]
+        group = [e for e in shown if e["type"] == t]
+        total = sum(1 for e in employers if e["type"] == t)
+        count = f"{len(group)} of {total}" if query else f"{total}"
         rows = "".join(f'<div class="ts-row"><span>{escape(e["name"])}</span><span>{e["count"]}</span></div>'
-                       for e in group) or "<p>None found.</p>"
+                       for e in group) or ("<p>No match.</p>" if query else "<p>None found.</p>")
         cards.append(f'<div class="ts-card"><div class="ts-label"><span class="ts-dot {t}"></span>{label} · '
-                     f'{len(group)} companies</div><p style="font-size:.8rem;margin-bottom:6px">{desc}</p>'
+                     f'{count} companies</div><p style="font-size:.8rem;margin-bottom:6px">{desc}</p>'
                      f'<div class="ts-scroll">{rows}</div></div>')
     html('<div class="ts-grid c3" style="margin-bottom:8px">' + "".join(cards) + "</div>"
-         '<p style="font-size:.8rem;margin:0 0 18px">Company type is judged by the model from the company name '
-         'and posting text, so treat it as a guide. Numbers are relevant postings per company.</p>')
+         '<p style="font-size:.8rem;margin:0 0 18px">Well-known companies are typed from a fixed list; the rest are '
+         'judged by the model from the company name and posting text, so treat those as a guide. Name variants '
+         '(Ltd, Inc., a country suffix) are merged. Numbers are relevant postings per company.</p>')
+
+
+# ------------------------------------------------------------------ compare two briefs
+def _pay_in(s: dict, currency: str, period: str) -> tuple[dict | None, str]:
+    """Median and middle 50% of brief stats `s` in `currency` per `period`, plus a note on any conversion."""
+    if s.get("salary_median") is None:
+        return None, ""
+    factor, notes = 1.0, []
+    if s["currency"] != currency:
+        from scout.fx import conversion
+        conv = conversion(s["currency"], currency)
+        factor *= conv["rate"]
+        notes.append(f'1 {s["currency"]} = {fmt_rate(conv["rate"])} {currency} ({conv["date"]})')
+    if s["period"] != period:
+        factor *= 12 if period == "annual" else 1 / 12
+        notes.append(f'{s["period"]} figures {"× 12" if period == "annual" else "÷ 12"}')
+    vals = {k: s[f"salary_{k}"] * factor for k in ("median", "p25", "p75")}
+    return vals, "; ".join(notes)
+
+
+def compare(a: dict, b: dict) -> None:
+    """Two finished briefs side by side; pay in the first brief's currency and period."""
+    sa, sb = a["market_stats"], b["market_stats"]
+    cur, per = sa["currency"], sa["period"]
+    pa, _ = _pay_in(sa, cur, per)
+    try:
+        pb, note = _pay_in(sb, cur, per)
+    except Exception:
+        pb, note = None, "could not convert pay"
+
+    def share(s, t):
+        n = s["n_relevant"]
+        return f'{round(100 * (s.get("employer_mix") or {}).get(t, 0) / n)}%' if n and s.get("employer_mix") else "n/a"
+
+    def pay(p):
+        return "Not enough data" if not p else _money(p["median"], cur)
+
+    def band(p):
+        return "n/a" if not p else f'{_money(p["p25"], cur)} – {_money(p["p75"], cur)}'
+
+    rows = [
+        ("Hiring outlook", a["hiring_outlook"]["label"], b["hiring_outlook"]["label"]),
+        ("Relevant postings", f'{sa["n_relevant"]:,}', f'{sb["n_relevant"]:,}'),
+        ("Posted in the last 7 days", f'{sa["posted_last_7_days"]:,}', f'{sb["posted_last_7_days"]:,}'),
+        ("Hiring employers", f'{sa["unique_employers"]:,}', f'{sb["unique_employers"]:,}'),
+        ("Product-based share of postings", share(sa, "product"), share(sb, "product")),
+        ("Service-based share of postings", share(sa, "service"), share(sb, "service")),
+        ("Postings stating pay", f'{round(100 * sa["pay_disclosure_share"])}%', f'{round(100 * sb["pay_disclosure_share"])}%'),
+        (f"Median {per} pay ({cur})", pay(pa), pay(pb)),
+        (f"Middle 50% ({cur})", band(pa), band(pb)),
+        ("Top skills", ", ".join(k["name"] for k in sa["top_skills"][:5]) or "n/a",
+         ", ".join(k["name"] for k in sb["top_skills"][:5]) or "n/a"),
+    ]
+    head = (f'<div class="ts-row" style="font-weight:700"><span style="flex:1.2"></span>'
+            f'<span style="flex:1;text-align:left;color:var(--indigo)">{escape(a["role"])} · {escape(a["location"])}</span>'
+            f'<span style="flex:1;text-align:left;color:var(--indigo)">{escape(b["role"])} · {escape(b["location"])}</span></div>')
+    body = "".join(f'<div class="ts-row"><span style="flex:1.2">{escape(k)}</span>'
+                   f'<span style="flex:1;text-align:left;white-space:normal">{escape(x)}</span>'
+                   f'<span style="flex:1;text-align:left;white-space:normal">{escape(y)}</span></div>' for k, x, y in rows)
+    foot = (f'<p style="font-size:.8rem;margin-top:8px">Pay for the second brief converted to match the first: {escape(note)}.</p>'
+            if note else "")
+    html(f'<div class="ts-card">{head}{body}{foot}</div>')

@@ -38,6 +38,8 @@ GOOGLE_API_KEY = setting("GOOGLE_API_KEY") or setting("GEMINI_API_KEY")
 
 GEMINI_MODEL = setting("GEMINI_MODEL", "gemini-3.5-flash")
 GEMINI_FALLBACK_MODEL = setting("GEMINI_FALLBACK_MODEL", "gemini-3.5-flash-lite")
+# High-volume calls (batch analysis, tool-calling fetch). Its fallback is the main model.
+GEMINI_BULK_MODEL = setting("GEMINI_BULK_MODEL", GEMINI_FALLBACK_MODEL)
 
 # Countries Adzuna covers, and the currency its salaries come back in.
 COUNTRY_CURRENCY = {
@@ -48,6 +50,13 @@ COUNTRY_CURRENCY = {
 }
 # Currencies pay can be shown in (every currency Adzuna reports in), for the UI dropdown.
 CURRENCIES = sorted(set(COUNTRY_CURRENCY.values()))
+
+# --- Protecting the Adzuna quota on the public app ---------------------------
+# Live (uncached) Adzuna calls allowed per day across the whole app; cached repeats are free.
+ADZUNA_DAILY_CALL_CAP = int(setting("ADZUNA_DAILY_CALL_CAP", "40"))
+# Searches one browser session may start; an access code (if set) lifts the limit.
+SEARCHES_PER_SESSION = int(setting("SEARCHES_PER_SESSION", "3"))
+APP_ACCESS_CODE = setting("APP_ACCESS_CODE")
 
 # --- Graph limits -----------------------------------------------------------
 MAX_CLARIFY_ROUNDS = 2       # after this many rounds we proceed on stated assumptions

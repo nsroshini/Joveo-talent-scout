@@ -8,4 +8,6 @@ pydantic==2.14.4
 python-dotenv==1.2.4
 requests==2.34.2
 tenacity==9.1.4
+fpdf2==2.9.0
+langgraph-checkpoint-sqlite==3.2.0
 pytest>=8.0

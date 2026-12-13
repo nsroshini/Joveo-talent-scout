@@ -11,7 +11,7 @@ from collections import Counter
 from datetime import datetime, timezone
 from typing import Optional
 
-from . import config, salary, skills
+from . import config, employers as emp, salary, skills
 
 SENIORITY_WORDS = {
     "senior", "sr", "junior", "jr", "lead", "principal", "staff", "head", "chief", "associate",
@@ -107,11 +107,13 @@ def compute(
     max_days_old: int,
     now: Optional[datetime] = None,
     fx: Optional[dict] = None,
+    type_memory: Optional[dict] = None,
 ) -> tuple[dict, list[dict], list[str]]:
     """Return (MarketStats dict, facts, assumptions).
 
     `currency` is the currency postings use; period detection works in it. If `fx` (from
-    fx.conversion) is given, each posting's annual pay is converted before medians are taken."""
+    fx.conversion) is given, each posting's annual pay is converted before medians are taken.
+    `type_memory` (company key -> type from earlier runs) labels employers with no analysed posting."""
     now = now or datetime.now(timezone.utc)
     assumptions: list[str] = []
 
@@ -130,15 +132,32 @@ def compute(
     dates = [d for d in (_parse_date(p.get("created")) for p in relevant) if d]
     last7 = sum(1 for d in dates if (now - d).days < 7)
     last30 = sum(1 for d in dates if (now - d).days <= 30)  # Adzuna max_days_old=30 is inclusive
-    employers = Counter(p["company"] for p in relevant if p.get("company") and p["company"] != "Unknown")
+    spellings = Counter(p["company"] for p in relevant if p.get("company") and p["company"] != "Unknown")
+    names = emp.display_names(spellings)                       # key -> display name
+    employers = Counter()                                      # display name -> postings (variants merged)
+    for p in relevant:
+        key = emp.company_key(p.get("company", ""))
+        if key in names:
+            employers[names[key]] += 1
+    merged = len(spellings) - len(employers)
+    if merged > 0:
+        assumptions.append(f"{merged} company name variants (e.g. 'Ltd' vs 'Limited', 'Inc.' or a country suffix) "
+                           f"were merged, so each employer is counted once.")
     titles = Counter(p["title"] for p in relevant)
+    weeks = max(1, max_days_old // 7)                          # full weeks only: a partial week would look like a dip
+    weekly = [0] * weeks                                       # index 0 = the most recent 7 days
+    for d in dates:
+        age = (now - d).days // 7
+        if 0 <= age < weeks:
+            weekly[age] += 1
 
     # ---- compensation
-    pays, inferred = [], Counter()
+    pays, inferred, pay_level = [], Counter(), []
     for p in relevant:
         s = salary.annual_salary(p, currency)
         if s:
             pays.append(s["annual"])
+            pay_level.append(seniority_of(p.get("title", "")))
             if s["basis"] == "magnitude" and s["period_found"] != "annual":
                 inferred[s["period_found"]] += 1
     for per, cnt in inferred.items():
@@ -148,6 +167,13 @@ def compute(
     divisor = 12 if period == "monthly" else 1
     rate = fx["rate"] if fx else 1.0
     pay = salary.summarise([v * rate / divisor for v in pays])
+    local = salary.summarise([v / divisor for v in pays]) if fx else {"median": None, "p25": None, "p75": None}
+    by_level = []
+    for level in ("junior", "mid", "senior"):
+        vals = [v * rate / divisor for v, lv in zip(pays, pay_level) if lv == level]
+        if len(vals) >= MIN_PAY_PER_LEVEL:
+            summ = salary.summarise(vals)
+            by_level.append({"level": level, "n": len(vals), "median": summ["median"], "p25": summ["p25"], "p75": summ["p75"]})
 
     # ---- skills (counted once per posting)
     skill_counts: Counter = Counter()
@@ -159,18 +185,30 @@ def compute(
         analysed += 1
         skill_counts.update(skills.canonical_set(a.get("skills", [])))
 
-    # ---- who is hiring: each employer gets the type most of its analysed postings were given
+    # ---- who is hiring. Type of each employer, in order of trust: the known-company list, then
+    # the majority label of its analysed postings in this run, then the label from earlier runs.
     votes: dict[str, Counter] = {}
     for p in relevant:
         a = analysis.get(p["id"])
-        if a and p.get("company") and p["company"] != "Unknown":
-            votes.setdefault(p["company"], Counter())[a.get("employer_type") or "other"] += 1
-    employer_type = {c: employer_type_from_votes(v) for c, v in votes.items()}
-    all_employers = [{"name": e["name"], "count": e["count"], "type": employer_type.get(e["name"], "other")}
+        key = emp.company_key(p.get("company", ""))
+        if a and key in names:
+            votes.setdefault(key, Counter())[a.get("employer_type") or "other"] += 1
+    memory = type_memory or {}
+    employer_type, known_used = {}, 0
+    for key in names:
+        if key in emp.KNOWN_TYPES:
+            employer_type[key] = emp.KNOWN_TYPES[key]
+            known_used += 1
+        elif key in votes:
+            employer_type[key] = employer_type_from_votes(votes[key])
+        elif key in memory:
+            employer_type[key] = memory[key]
+    by_name = {names[k]: t for k, t in employer_type.items()}
+    all_employers = [{"name": e["name"], "count": e["count"], "type": by_name.get(e["name"], "other")}
                      for e in top(employers, len(employers))]
     mix = Counter({"product": 0, "service": 0, "other": 0})
     for p in relevant:
-        mix[employer_type.get(p.get("company"), "other")] += 1
+        mix[employer_type.get(emp.company_key(p.get("company", "")), "other")] += 1
 
     stats = {
         "n_relevant": n,
@@ -184,6 +222,11 @@ def compute(
         "salary_median": pay["median"],
         "salary_p25": pay["p25"],
         "salary_p75": pay["p75"],
+        "salary_median_local": local["median"],
+        "salary_p25_local": local["p25"],
+        "salary_p75_local": local["p75"],
+        "pay_by_seniority": by_level,
+        "weekly_postings": [{"weeks_ago": i, "count": c} for i, c in enumerate(weekly)][::-1],
         "posted_last_7_days": last7,
         "posted_last_30_days": last30,
         "newest_posting": max(dates).date().isoformat() if dates else None,
@@ -193,6 +236,7 @@ def compute(
         "employers": all_employers,
         "employer_mix": dict(mix),
         "employers_classified": len(employer_type),
+        "employers_known_type": known_used,
         "top_skills": top(skill_counts, 10),
         "top_titles": top(titles, 5),
         "skills_analysed_postings": analysed,
@@ -201,6 +245,20 @@ def compute(
 
 
 TYPE_ORDER = ["product", "service", "other"]
+MIN_PAY_PER_LEVEL = 3   # fewer stated salaries than this at a level: no median for that level
+
+_JUNIOR = {"junior", "jr", "entry", "graduate", "intern", "internship", "trainee", "fresher", "apprentice"}
+_SENIOR = {"senior", "sr", "lead", "principal", "staff", "head", "chief", "director", "architect"}
+
+
+def seniority_of(title: str) -> str:
+    """junior / mid / senior from title words alone; a title with no level word counts as mid."""
+    words = set(_norm(title).split())
+    if words & _SENIOR:
+        return "senior"
+    if words & _JUNIOR:
+        return "junior"
+    return "mid"
 
 
 def employer_type_from_votes(votes: Counter) -> str:
@@ -245,6 +303,14 @@ def build_facts(s: dict, role: str, location: str, max_days_old: int) -> list[di
             f"{mix['other']} ({fmt_pct(mix['other'], n)}) are from other or unclear employers.",
             n, conf, f"{n} postings; company type is judged by the model from the name and posting text, so capped at Medium")
 
+    weekly = s.get("weekly_postings") or []
+    if len(weekly) >= 2 and n:
+        counts = ", ".join(str(w["count"]) for w in weekly)
+        add("D5", "demand",
+            f"Relevant postings per week over the last {len(weekly)} weeks, oldest to newest: {counts}.",
+            n, _min_conf(confidence_for(n), "Medium"),
+            f"{n} postings; weekly counts reflect what the searches returned, so capped at Medium")
+
     k = s["n_with_pay"]
     add("C1", "compensation", f"{k} of {n} postings ({fmt_pct(k, n)}) state a salary.",
         n, confidence_for(n), f"share over {n} postings")
@@ -261,6 +327,15 @@ def build_facts(s: dict, role: str, location: str, max_days_old: int) -> list[di
             f"Median {per} pay is {fmt_money(s['salary_median'], cur)}; the middle 50% earn "
             f"{fmt_money(s['salary_p25'], cur)} to {fmt_money(s['salary_p75'], cur)} (from {k} postings with stated pay{converted}).",
             k, conf, why)
+
+    levels = s.get("pay_by_seniority") or []
+    if len(levels) >= 2:
+        cur, per = s["currency"], s["period"]
+        parts = "; ".join(f"{lv['level']} {fmt_money(lv['median'], cur)} ({lv['n']} postings)" for lv in levels)
+        least = min(lv["n"] for lv in levels)
+        add("C3", "compensation", f"Median {per} pay by seniority (from job titles): {parts}.",
+            sum(lv["n"] for lv in levels), _min_conf(confidence_for(least), "Medium"),
+            f"smallest level has {least} postings; seniority is read from title words, so capped at Medium")
 
     m = s["skills_analysed_postings"]
     for i, sk in enumerate(s["top_skills"][:6], start=1):

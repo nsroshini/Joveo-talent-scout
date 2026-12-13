@@ -102,3 +102,61 @@ def test_employer_type_majority_and_mix():
     d4 = next(f for f in facts if f["id"] == "D4")
     assert d4["confidence"] == "Low" and "3 of 6 postings (50%) are from product companies" in d4["statement"]
     assert stats.employer_type_from_votes(__import__("collections").Counter(product=1, service=1)) == "product"
+
+
+def _post(i, company="C", title="Data Analyst", pay=None, created="2026-12-10T00:00:00Z"):
+    return {"id": str(i), "title": title, "company": company, "location": "X", "created": created,
+            "salary_min": pay, "salary_max": pay, "salary_is_predicted": False, "description": ""}
+
+
+NOW = datetime(2026, 12, 12, tzinfo=timezone.utc)
+
+
+def test_company_variants_merge_and_known_types_win():
+    from scout.employers import company_key
+    assert company_key("Judge Group, Inc.") == company_key("Judge Group") == "judge group"
+    assert company_key("Accenture India Pvt Ltd") == "accenture"
+    posts = [_post(0, "Infosys Ltd"), _post(1, "Infosys Limited"), _post(2, "Infosys Ltd"), _post(3, "Newco")]
+    batches = [{"postings": [{"posting_id": str(i), "relevant": True, "skills": [], "employer_type": "product"}
+                             for i in range(4)]}]
+    s, _, notes = stats.compute(posts, batches, "INR", "annual", "Data Analyst", "X", 30, now=NOW)
+    assert s["unique_employers"] == 2
+    assert s["employers"][0] == {"name": "Infosys Ltd", "count": 3, "type": "service"}   # known list beats the model
+    assert any("variants" in a for a in notes) and any(True for _ in notes)
+
+
+def test_memory_labels_unanalysed_employers():
+    s, _, _ = stats.compute([_post(0, "Oldco")], [], "INR", "annual", "Data Analyst", "X", 30, now=NOW,
+                            type_memory={"oldco": "product"})
+    assert s["employers"][0]["type"] == "product"
+
+
+def test_seniority_pay_local_pay_and_weekly_trend():
+    titles = ["Junior Data Analyst"] * 3 + ["Data Analyst"] * 3 + ["Senior Data Analyst"] * 3
+    pays = [500000, 600000, 700000, 900000, 1000000, 1100000, 1500000, 1600000, 1700000]
+    created = ["2026-12-10T00:00:00Z"] * 5 + ["2026-11-30T00:00:00Z"] * 4
+    posts = [_post(i, "C", t, p, c) for i, (t, p, c) in enumerate(zip(titles, pays, created))]
+    fx = {"source": "INR", "target": "USD", "rate": 0.01, "date": "d", "origin": "t"}
+    s, facts, _ = stats.compute(posts, [], "INR", "annual", "Data Analyst", "X", 30, now=NOW, fx=fx)
+    assert [(lv["level"], lv["n"], lv["median"]) for lv in s["pay_by_seniority"]] == \
+        [("junior", 3, 6000), ("mid", 3, 10000), ("senior", 3, 16000)]
+    assert s["salary_median_local"] == 1000000 and s["salary_median"] == 10000
+    assert [w["count"] for w in s["weekly_postings"]] == [0, 0, 4, 5]          # 30 days -> 4 full weeks, oldest first
+    ids = {f["id"] for f in facts}
+    assert {"C3", "D5"} <= ids
+
+
+def test_adzuna_daily_cap_blocks_live_calls_but_not_cache(monkeypatch, tmp_path):
+    import pytest
+    from scout import adzuna
+    monkeypatch.setattr(adzuna, "CACHE_DIR", tmp_path)
+    monkeypatch.setattr(adzuna, "USAGE_FILE", tmp_path / "usage.json")
+    monkeypatch.setattr(adzuna.config, "ADZUNA_APP_ID", "x")
+    monkeypatch.setattr(adzuna.config, "ADZUNA_APP_KEY", "y")
+    monkeypatch.setattr(adzuna.config, "ADZUNA_DAILY_CALL_CAP", 1)
+    monkeypatch.setattr(adzuna, "_get", lambda url, params: {"count": 0, "results": []})
+    adzuna.search_page("a", "", "us")                      # live call 1 of 1
+    adzuna.search_page("a", "", "us")                      # same search: served from cache, still fine
+    with pytest.raises(adzuna.AdzunaError, match="daily limit"):
+        adzuna.search_page("b", "", "us")                  # a new live call is refused
+    assert adzuna.calls_today() == 1 and adzuna.usage()["total"] == 1

@@ -43,6 +43,13 @@ def to_markdown(b: MarketBrief) -> str:
     if s.salary_median is not None:
         out.append(f"| Median {s.period} pay | {_money(s.salary_median, s.currency)} |")
         out.append(f"| Middle 50% | {_money(s.salary_p25, s.currency)} to {_money(s.salary_p75, s.currency)} |")
+    if s.fx_rate and s.salary_median_local is not None:
+        out.append(f"| Median {s.period} pay in {s.source_currency} | {_money(s.salary_median_local, s.source_currency)} "
+                   f"(middle 50% {_money(s.salary_p25_local, s.source_currency)} to {_money(s.salary_p75_local, s.source_currency)}) |")
+    for lv in s.pay_by_seniority:
+        out.append(f"| Median {s.period} pay, {lv['level']} | {_money(lv['median'], s.currency)} ({lv['n']} postings) |")
+    if s.weekly_postings:
+        out.append("| Postings per week, oldest to newest | " + ", ".join(str(w["count"]) for w in s.weekly_postings) + " |")
     if s.fx_rate:
         out.append(f"| Exchange rate | 1 {s.source_currency} = {fmt_rate(s.fx_rate)} {s.currency} (ECB, {s.fx_date}) |")
     out.append("")

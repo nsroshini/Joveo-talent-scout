@@ -14,7 +14,7 @@ from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, Tool
 from langgraph.config import get_store
 from langgraph.types import Send, interrupt
 
-from . import config, fx, prompts, render, stats
+from . import config, employers, fx, prompts, render, stats
 from .llm import structured, with_tools
 from .schemas import (
     BatchAnalysis,
@@ -402,8 +402,12 @@ def merge_stats(state: ScoutState) -> dict:
     market, facts, assumptions = stats.compute(
         state.get("postings", []), state.get("batch_results", []), currency, period,
         state["normalized"]["role"], plan["where"] or plan["country_code"].upper(), plan["max_days_old"],
-        fx=conv,
+        fx=conv, type_memory=employers.load_memory(),
     )
+    employers.save_memory({employers.company_key(e["name"]): e["type"] for e in market["employers"]})
+    if market.get("employers_known_type"):
+        assumptions.append(f"{market['employers_known_type']} well-known employers were typed from a fixed list "
+                           f"(e.g. TCS as service, Flipkart as product) rather than by the model.")
     if conv:
         assumptions.append(
             f"Postings state pay in {currency}; each salary was converted to {wanted} at 1 {currency} = "

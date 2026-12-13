@@ -132,6 +132,11 @@ class MarketStats(BaseModel):
     salary_median: Optional[float] = None
     salary_p25: Optional[float] = None
     salary_p75: Optional[float] = None
+    salary_median_local: Optional[float] = Field(default=None, description="Median in source_currency, when converted")
+    salary_p25_local: Optional[float] = None
+    salary_p75_local: Optional[float] = None
+    pay_by_seniority: list[dict] = Field(default_factory=list, description="Pay per level read from titles: level, n, median, p25, p75")
+    weekly_postings: list[dict] = Field(default_factory=list, description="Relevant postings per week, oldest first: weeks_ago, count")
     posted_last_7_days: int
     posted_last_30_days: int
     newest_posting: Optional[str] = None

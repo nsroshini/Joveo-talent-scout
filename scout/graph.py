@@ -19,6 +19,9 @@
 
 from __future__ import annotations
 
+import sqlite3
+from pathlib import Path
+
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.prebuilt import ToolNode
@@ -67,3 +70,17 @@ def build_graph(checkpointer=None, store=None):
     g.add_edge("save_preferences", END)
 
     return g.compile(checkpointer=checkpointer or MemorySaver(), store=store or InMemoryStore())
+
+
+CHECKPOINT_DB = Path(__file__).resolve().parent.parent / "data" / "checkpoints.sqlite"
+
+
+def sqlite_checkpointer(path: Path | None = None):
+    """Checkpoints on disk, so a paused run survives a page reload or an app restart on the same
+    machine. Streamlit serves each session on its own thread, hence check_same_thread=False
+    (SqliteSaver serialises access with its own lock)."""
+    from langgraph.checkpoint.sqlite import SqliteSaver
+
+    path = Path(path or CHECKPOINT_DB)
+    path.parent.mkdir(exist_ok=True)
+    return SqliteSaver(sqlite3.connect(str(path), check_same_thread=False))

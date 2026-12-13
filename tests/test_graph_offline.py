@@ -73,7 +73,8 @@ def fake_search_page(what, where, country, page=1, max_days_old=30, distance_km=
 
 
 @pytest.fixture(autouse=True)
-def fakes(monkeypatch):
+def fakes(monkeypatch, tmp_path):
+    monkeypatch.setattr("scout.employers.MEMORY_FILE", tmp_path / "employer_types.json")
     monkeypatch.setattr(nodes, "structured", lambda schema: FakeStructured(schema))
     monkeypatch.setattr(nodes, "with_tools", lambda tools: FakeToolModel())
     monkeypatch.setattr(adzuna, "search_page", fake_search_page)
@@ -253,3 +254,19 @@ def test_reopen_after_failed_resume(monkeypatch):
     monkeypatch.setattr(nodes.stats, "compute", real_compute)
     assert s.reopen()["interrupt"]["type"] == "plan_review"
     assert s.resume("approve")["status"] == "done"
+
+
+def test_paused_run_survives_restart_with_sqlite(monkeypatch, tmp_path):
+    monkeypatch.setattr("scout.runner.persist_store", lambda s: None)
+    from scout.graph import sqlite_checkpointer
+    db = tmp_path / "cp.sqlite"
+    store = InMemoryStore()
+    s1 = Session(graph=build_graph(checkpointer=sqlite_checkpointer(db), store=store), store=store)
+    r = s1.start({"role": "Engineer", "location": "Texas"}, review_plan=True)
+    assert r["interrupt"]["type"] == "clarify"
+
+    graph2 = build_graph(checkpointer=sqlite_checkpointer(db), store=store)     # a fresh process
+    s2 = Session.restore(graph2, store, s1.thread_id)
+    assert s2.history[-1]["result"]["interrupt"]["questions"] == r["interrupt"]["questions"]
+    assert s2.resume(["Software engineer"])["interrupt"]["type"] == "plan_review"
+    assert Session.restore(graph2, store, "no-such-run") is None
