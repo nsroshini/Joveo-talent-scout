@@ -1,54 +1,54 @@
 {
   "role": "Software Engineer",
   "location": "Texas",
-  "summary": "The talent market for Software Engineer in Texas features active recruitment with 155 relevant postings from the last 30 days. Compensation is strong, with a median annual pay of USD 170,000 across the postings that disclose salary.",
+  "summary": "The talent market for Software Engineers in Texas shows active demand with 156 relevant postings from 83 distinct employers over the last 30 days. Hiring activity has accelerated recently, with 66 postings published in just the last 7 days.",
   "insights": [
     {
-      "text": "There are 155 relevant Software Engineer postings in Texas from the last 30 days, showing steady overall market demand.",
+      "text": "There are 156 relevant Software Engineer postings in Texas from the last 30 days, showing steady overall market interest.",
       "dimension": "demand",
       "confidence": "High",
-      "n_postings": 155,
+      "n_postings": 156,
       "fact_id": "D1"
     },
     {
-      "text": "64 of 155 postings (41%) were posted in the last 7 days, indicating a recent surge in hiring velocity.",
+      "text": "A notable 66 of 156 postings were posted in the last 7 days, indicating a recent surge in hiring momentum that you should act quickly to leverage.",
       "dimension": "demand",
       "confidence": "High",
-      "n_postings": 155,
+      "n_postings": 156,
       "fact_id": "D2"
     },
     {
-      "text": "85 distinct employers are hiring, with the top 5 accounting for 43 of 155 postings (28%), showing that a handful of active companies drive significant volume.",
+      "text": "With 83 distinct employers hiring, competition is distributed, though the top 5 account for 43 of 156 postings.",
       "dimension": "demand",
       "confidence": "High",
-      "n_postings": 155,
+      "n_postings": 156,
       "fact_id": "D3"
     },
     {
-      "text": "Median annual pay is USD 170,000, while the middle 50% earn USD 135,000 to USD 224,000, giving you a clear benchmark for competitive offers.",
+      "text": "The median annual pay sits at USD 170,000, with the middle 50% earning USD 135,000 to USD 224,000 based on 25 postings with stated pay.",
       "dimension": "compensation",
       "confidence": "Medium",
       "n_postings": 25,
       "fact_id": "C2"
     },
     {
-      "text": "Java is requested in 18 of 155 analysed postings (12%), making it a key language to screen for in candidate profiles.",
-      "dimension": "skills",
+      "text": "Median annual pay scales from USD 140,000 for mid-level roles up to USD 190,000 for senior positions, helping you calibrate your budget.",
+      "dimension": "compensation",
       "confidence": "Medium",
-      "n_postings": 18,
-      "fact_id": "S1"
+      "n_postings": 25,
+      "fact_id": "C3"
     },
     {
-      "text": "AWS is requested in 10 of 155 analysed postings (6%), highlighting the importance of cloud infrastructure experience in this region.",
+      "text": "Java is the most frequently requested skill, appearing in 17 of 156 analysed postings, making it a key requirement to screen for.",
       "dimension": "skills",
       "confidence": "Medium",
-      "n_postings": 10,
-      "fact_id": "S3"
+      "n_postings": 17,
+      "fact_id": "S1"
     }
   ],
   "recommendations": {
     "suggested_job_title": "Full Stack Engineer",
-    "title_rationale": "Most common clear and standard title observed in the market data.",
+    "title_rationale": "It is the most common standard title observed in the market data.",
     "salary_band": {
       "currency": "USD",
       "period": "annual",
@@ -63,27 +63,67 @@
       "Python",
       "AWS",
       "React",
-      "Spring Boot"
+      "C++"
     ]
   },
   "hiring_outlook": {
     "label": "Competitive",
-    "reason": "85 distinct employers chasing talent with 64 postings in the last 7 days means strong employer competition."
+    "reason": "Many employers are actively chasing talent, evidenced by 156 recent postings and a strong surge in the last week."
   },
   "market_stats": {
-    "n_relevant": 155,
+    "n_relevant": 156,
     "n_with_pay": 25,
-    "pay_disclosure_share": 0.161,
+    "pay_disclosure_share": 0.16,
     "currency": "USD",
+    "source_currency": "USD",
+    "fx_rate": null,
+    "fx_date": null,
     "period": "annual",
     "salary_median": 170000.0,
     "salary_p25": 135000.0,
     "salary_p75": 223750.0,
-    "posted_last_7_days": 64,
+    "salary_median_local": null,
+    "salary_p25_local": null,
+    "salary_p75_local": null,
+    "pay_by_seniority": [
+      {
+        "level": "mid",
+        "n": 15,
+        "median": 140000.0,
+        "p25": 112000.0,
+        "p75": 207900.0
+      },
+      {
+        "level": "senior",
+        "n": 10,
+        "median": 190250.0,
+        "p25": 174500.0,
+        "p75": 222500.0
+      }
+    ],
+    "weekly_postings": [
+      {
+        "weeks_ago": 3,
+        "count": 25
+      },
+      {
+        "weeks_ago": 2,
+        "count": 24
+      },
+      {
+        "weeks_ago": 1,
+        "count": 33
+      },
+      {
+        "weeks_ago": 0,
+        "count": 66
+      }
+    ],
+    "posted_last_7_days": 66,
     "posted_last_30_days": 155,
     "newest_posting": "2026-12-12",
     "oldest_posting": "2026-11-12",
-    "unique_employers": 85,
+    "unique_employers": 83,
     "top_employers": [
       {
         "name": "DataAnnotation",
@@ -106,14 +146,436 @@
         "count": 6
       }
     ],
+    "employers": [
+      {
+        "name": "DataAnnotation",
+        "count": 18,
+        "type": "product"
+      },
+      {
+        "name": "Capital One",
+        "count": 7,
+        "type": "product"
+      },
+      {
+        "name": "Grafana Labs",
+        "count": 6,
+        "type": "product"
+      },
+      {
+        "name": "Housecall Pro",
+        "count": 6,
+        "type": "product"
+      },
+      {
+        "name": "Revature",
+        "count": 6,
+        "type": "service"
+      },
+      {
+        "name": "dbt Labs",
+        "count": 4,
+        "type": "product"
+      },
+      {
+        "name": "Elastic",
+        "count": 4,
+        "type": "product"
+      },
+      {
+        "name": "IBM",
+        "count": 4,
+        "type": "product"
+      },
+      {
+        "name": "Judge Group, Inc.",
+        "count": 4,
+        "type": "service"
+      },
+      {
+        "name": "Apex Systems",
+        "count": 3,
+        "type": "service"
+      },
+      {
+        "name": "Charles Schwab",
+        "count": 3,
+        "type": "product"
+      },
+      {
+        "name": "Dexian LLC",
+        "count": 3,
+        "type": "service"
+      },
+      {
+        "name": "Jobot",
+        "count": 3,
+        "type": "service"
+      },
+      {
+        "name": "Oracle Corporation",
+        "count": 3,
+        "type": "product"
+      },
+      {
+        "name": "Robert Half",
+        "count": 3,
+        "type": "service"
+      },
+      {
+        "name": "Turing",
+        "count": 3,
+        "type": "product"
+      },
+      {
+        "name": "Actalent",
+        "count": 2,
+        "type": "service"
+      },
+      {
+        "name": "Bizoforce Inc",
+        "count": 2,
+        "type": "product"
+      },
+      {
+        "name": "CACI",
+        "count": 2,
+        "type": "product"
+      },
+      {
+        "name": "Co-Intelligence Labs",
+        "count": 2,
+        "type": "product"
+      },
+      {
+        "name": "Eliassen Group",
+        "count": 2,
+        "type": "service"
+      },
+      {
+        "name": "Photon",
+        "count": 2,
+        "type": "service"
+      },
+      {
+        "name": "Randstad Digital",
+        "count": 2,
+        "type": "service"
+      },
+      {
+        "name": "SpaceX",
+        "count": 2,
+        "type": "product"
+      },
+      {
+        "name": "Veryable Inc",
+        "count": 2,
+        "type": "product"
+      },
+      {
+        "name": "Acnovate Corporation",
+        "count": 1,
+        "type": "service"
+      },
+      {
+        "name": "AGM Tech Solutions, LLC",
+        "count": 1,
+        "type": "service"
+      },
+      {
+        "name": "Anblicks",
+        "count": 1,
+        "type": "service"
+      },
+      {
+        "name": "Apple",
+        "count": 1,
+        "type": "product"
+      },
+      {
+        "name": "Base Power Company",
+        "count": 1,
+        "type": "product"
+      },
+      {
+        "name": "Centurion Consulting Group",
+        "count": 1,
+        "type": "service"
+      },
+      {
+        "name": "CGI",
+        "count": 1,
+        "type": "service"
+      },
+      {
+        "name": "Charter Global, Inc.",
+        "count": 1,
+        "type": "service"
+      },
+      {
+        "name": "Cinntra Inc",
+        "count": 1,
+        "type": "service"
+      },
+      {
+        "name": "Citadel Aviation",
+        "count": 1,
+        "type": "product"
+      },
+      {
+        "name": "Congensys Corp.",
+        "count": 1,
+        "type": "service"
+      },
+      {
+        "name": "Cowen Enterprises Group",
+        "count": 1,
+        "type": "other"
+      },
+      {
+        "name": "Craftbridge Digital",
+        "count": 1,
+        "type": "service"
+      },
+      {
+        "name": "CrowdStrike",
+        "count": 1,
+        "type": "product"
+      },
+      {
+        "name": "Experis",
+        "count": 1,
+        "type": "service"
+      },
+      {
+        "name": "Fidelity",
+        "count": 1,
+        "type": "product"
+      },
+      {
+        "name": "Goodwill Industries of Central Texas",
+        "count": 1,
+        "type": "other"
+      },
+      {
+        "name": "Halcyon",
+        "count": 1,
+        "type": "product"
+      },
+      {
+        "name": "Harris Corporation",
+        "count": 1,
+        "type": "product"
+      },
+      {
+        "name": "Hire Tomorrow",
+        "count": 1,
+        "type": "service"
+      },
+      {
+        "name": "INSPYR Solutions",
+        "count": 1,
+        "type": "service"
+      },
+      {
+        "name": "ITResource Hunter",
+        "count": 1,
+        "type": "service"
+      },
+      {
+        "name": "JPMorgan Chase",
+        "count": 1,
+        "type": "product"
+      },
+      {
+        "name": "JPMorganChase",
+        "count": 1,
+        "type": "product"
+      },
+      {
+        "name": "Marlabs LLC",
+        "count": 1,
+        "type": "service"
+      },
+      {
+        "name": "McAfee, Inc.",
+        "count": 1,
+        "type": "product"
+      },
+      {
+        "name": "Meta",
+        "count": 1,
+        "type": "product"
+      },
+      {
+        "name": "Nextdoor",
+        "count": 1,
+        "type": "product"
+      },
+      {
+        "name": "Nityo Infotech Corporation",
+        "count": 1,
+        "type": "service"
+      },
+      {
+        "name": "PayPal",
+        "count": 1,
+        "type": "product"
+      },
+      {
+        "name": "Permian Resources",
+        "count": 1,
+        "type": "product"
+      },
+      {
+        "name": "Peterson Technology Partners",
+        "count": 1,
+        "type": "service"
+      },
+      {
+        "name": "Programmers.io",
+        "count": 1,
+        "type": "service"
+      },
+      {
+        "name": "QUANTUM TECHNOLOGIES LLC",
+        "count": 1,
+        "type": "service"
+      },
+      {
+        "name": "ReqRoute,Inc",
+        "count": 1,
+        "type": "service"
+      },
+      {
+        "name": "SCI SOLUTIONS GLOBAL",
+        "count": 1,
+        "type": "service"
+      },
+      {
+        "name": "Self Financial",
+        "count": 1,
+        "type": "product"
+      },
+      {
+        "name": "Sensiple Inc.",
+        "count": 1,
+        "type": "service"
+      },
+      {
+        "name": "SIGNin Solutions Inc.",
+        "count": 1,
+        "type": "service"
+      },
+      {
+        "name": "Sonar",
+        "count": 1,
+        "type": "product"
+      },
+      {
+        "name": "Source Code Technologies LLC",
+        "count": 1,
+        "type": "service"
+      },
+      {
+        "name": "Spear Staffing",
+        "count": 1,
+        "type": "service"
+      },
+      {
+        "name": "SRI Resources",
+        "count": 1,
+        "type": "service"
+      },
+      {
+        "name": "SRI Tech",
+        "count": 1,
+        "type": "service"
+      },
+      {
+        "name": "Strategic Staffing Solutions",
+        "count": 1,
+        "type": "service"
+      },
+      {
+        "name": "Systems Integration Solutions, Inc.",
+        "count": 1,
+        "type": "service"
+      },
+      {
+        "name": "Taleo Social Sourcing",
+        "count": 1,
+        "type": "product"
+      },
+      {
+        "name": "Texnere Americas Inc",
+        "count": 1,
+        "type": "service"
+      },
+      {
+        "name": "TGI Sport Holdings Pty Limited",
+        "count": 1,
+        "type": "product"
+      },
+      {
+        "name": "The AES Group",
+        "count": 1,
+        "type": "service"
+      },
+      {
+        "name": "The Intersect Group",
+        "count": 1,
+        "type": "service"
+      },
+      {
+        "name": "TJ Consulting Group",
+        "count": 1,
+        "type": "service"
+      },
+      {
+        "name": "Toyota",
+        "count": 1,
+        "type": "product"
+      },
+      {
+        "name": "TrustMinds, Inc.",
+        "count": 1,
+        "type": "other"
+      },
+      {
+        "name": "Unisys",
+        "count": 1,
+        "type": "product"
+      },
+      {
+        "name": "US Conec",
+        "count": 1,
+        "type": "product"
+      },
+      {
+        "name": "Year Up United",
+        "count": 1,
+        "type": "other"
+      },
+      {
+        "name": "Yoh - A Day & Zimmerman Company",
+        "count": 1,
+        "type": "service"
+      }
+    ],
+    "employer_mix": {
+      "product": 89,
+      "service": 63,
+      "other": 4
+    },
     "top_skills": [
       {
         "name": "Java",
-        "count": 18
+        "count": 17
       },
       {
         "name": "Python",
-        "count": 14
+        "count": 12
       },
       {
         "name": "AWS",
@@ -124,6 +586,10 @@
         "count": 9
       },
       {
+        "name": "C++",
+        "count": 8
+      },
+      {
         "name": "Spring Boot",
         "count": 8
       },
@@ -132,19 +598,15 @@
         "count": 7
       },
       {
-        "name": "Grafana",
-        "count": 6
-      },
-      {
         "name": "Linux",
         "count": 6
       },
       {
-        "name": "C++",
+        "name": "C",
         "count": 5
       },
       {
-        "name": "Microservices",
+        "name": "TypeScript",
         "count": 5
       }
     ],
@@ -170,13 +632,17 @@
         "count": 5
       }
     ],
-    "skills_analysed_postings": 155
+    "skills_analysed_postings": 156
   },
   "run_notes": {
     "questions_asked": [
       {
         "question": "Which kind of engineer do you mean: software, civil, mechanical or electrical?",
         "answer": "Software engineer"
+      },
+      {
+        "question": "Do you mean all of Texas, or one metro area such as Houston, Dallas or Austin?",
+        "answer": "Whole state"
       },
       {
         "question": "Approve the search plan?",
@@ -194,7 +660,7 @@
       "country_code": "us",
       "max_days_old": 30,
       "target_postings": 150,
-      "rationale": "Software Engineer is a high-volume role in Texas, so a 30-day window and 150 target postings will yield a robust sample size using primary title variants."
+      "rationale": "Software Engineer is a high-volume role in Texas, so a 30-day window and 150 target postings will yield a robust sample size using common employer title variants."
     },
     "search_queries": [
       "Search 'Software Engineer' in 'Texas' (us, <= 30d): got 50 postings (Adzuna reports 4089 total matches).",
@@ -205,18 +671,19 @@
     "retries_used": 0,
     "postings_fetched": 200,
     "postings_after_dedupe": 185,
-    "postings_analysed": 155,
+    "postings_analysed": 156,
     "assumptions": [
       "seniority = all levels",
       "work_mode = any",
-      "Texas location = the whole state",
       "23 deduplicated postings were excluded because their title matched none of the searched titles (e.g. engineer or scientist roles returned by keyword search).",
-      "7 title-matched postings were judged off-target by the model and excluded.",
+      "6 title-matched postings were judged off-target by the model and excluded.",
+      "1 company name variants (e.g. 'Ltd' vs 'Limited', 'Inc.' or a country suffix) were merged, so each employer is counted once.",
       "Salaries estimated by Adzuna (not stated by the employer) were excluded from pay figures.",
+      "12 well-known employers were typed from a fixed list (e.g. TCS as service, Flipkart as product) rather than by the model.",
       "The jobs API returns only the first ~500 characters of each description, so skill counts are a lower bound: a skill listed further down a posting is not seen."
     ],
     "errors": [],
     "data_source": "Adzuna Jobs API",
-    "generated_at": "2026-12-12T13:26:16+00:00"
+    "generated_at": "2026-12-13T04:11:08+00:00"
   }
 }

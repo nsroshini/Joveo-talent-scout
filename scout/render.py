@@ -57,7 +57,8 @@ def to_markdown(b: MarketBrief) -> str:
         out += ["**Top hiring employers:** " + ", ".join(f"{e.name} ({e.count})" for e in s.top_employers), ""]
     if s.employers:
         out += ["## Who is hiring",
-                f"{len(s.employers)} companies. Company type is judged by the model from the name and posting text.", ""]
+                f"{len(s.employers)} companies. Well-known companies are typed from a fixed list; the rest are judged by "
+                "the model from the name and posting text.", ""]
         for t, label in (("product", "Product-based"), ("service", "Service-based"), ("other", "Other or unclear")):
             group = [e for e in s.employers if e.type == t]
             out.append(f"**{label}** ({len(group)} companies, {s.employer_mix.get(t, 0)} postings): "

@@ -15,6 +15,7 @@ import json
 import sys
 from pathlib import Path
 
+from scout.pdf import to_pdf
 from scout.runner import Session
 
 
@@ -71,6 +72,7 @@ def main() -> int:
         out.mkdir(parents=True, exist_ok=True)
         (out / "brief.json").write_text(json.dumps(result["brief"], indent=2, ensure_ascii=False), encoding="utf-8")
         (out / "brief.md").write_text(result["markdown"], encoding="utf-8")
+        (out / "brief.pdf").write_bytes(to_pdf(result["markdown"]))
         (out / "transcript.json").write_text(json.dumps(transcript, indent=2, ensure_ascii=False), encoding="utf-8")
         print(f"Saved to {out}/")
     return 0

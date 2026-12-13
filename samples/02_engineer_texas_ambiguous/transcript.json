@@ -7,12 +7,13 @@
   "pauses": [
     {
       "type": "clarify",
-      "reason": "'Engineer' alone covers several different occupations. The role defaults to software engineer and the location Texas is accepted as a whole state per the instructions.",
       "questions": [
-        "Which kind of engineer do you mean: software, civil, mechanical or electrical?"
+        "Which kind of engineer do you mean: software, civil, mechanical or electrical?",
+        "Do you mean all of Texas, or one metro area such as Houston, Dallas or Austin?"
       ],
       "answers": [
-        "Software engineer"
+        "Software engineer",
+        "Whole state"
       ]
     },
     {
@@ -28,7 +29,7 @@
         "country_code": "us",
         "max_days_old": 30,
         "target_postings": 150,
-        "rationale": "Software Engineer is a high-volume role in Texas, so a 30-day window and 150 target postings will yield a robust sample size using primary title variants."
+        "rationale": "Software Engineer is a high-volume role in Texas, so a 30-day window and 150 target postings will yield a robust sample size using common employer title variants."
       },
       "reply": "approve"
     }

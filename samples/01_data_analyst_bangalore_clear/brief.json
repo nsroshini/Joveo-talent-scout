@@ -1,45 +1,52 @@
 {
   "role": "Data Analyst",
   "location": "Bangalore",
-  "summary": "The Data Analyst market in Bangalore shows steady activity with 40 relevant postings from the last 30 days across 35 distinct employers. Salary transparency is low with only 4 of 40 postings stating compensation, though the median annual pay sits at INR 1,275,000 for those that do.",
+  "summary": "The Bangalore talent market for Data Analyst features steady demand with 46 relevant Data Analyst postings from the last 30 days across 40 distinct employers. Product companies drive the majority of openings, though salary disclosure remains very low at only 9 percent of postings.",
   "insights": [
     {
-      "text": "There are 40 relevant Data Analyst postings in Bangalore from the last 30 days, indicating solid market activity for this role.",
+      "text": "There are 46 relevant Data Analyst postings in Bangalore from the last 30 days, indicating a healthy volume of active opportunities for job seekers.",
       "dimension": "demand",
       "confidence": "High",
-      "n_postings": 40,
+      "n_postings": 46,
       "fact_id": "D1"
     },
     {
-      "text": "12 of 40 postings (30%) were posted in the last 7 days, reflecting a recent surge in employer demand.",
+      "text": "A notable 14 of 46 postings (30%) were posted in the last 7 days, showing rapid recent hiring momentum.",
       "dimension": "demand",
       "confidence": "High",
-      "n_postings": 40,
+      "n_postings": 46,
       "fact_id": "D2"
     },
     {
-      "text": "35 distinct employers are hiring; the top 5 account for 10 of 40 postings (25%), showing that hiring is fairly distributed across companies.",
+      "text": "A total of 40 distinct employers are hiring with the top 5 accounting for 11 of 46 postings (24%), demonstrating that demand is well distributed across the market.",
       "dimension": "demand",
       "confidence": "High",
-      "n_postings": 40,
+      "n_postings": 46,
       "fact_id": "D3"
     },
     {
-      "text": "Only 4 of 40 postings (10%) state a salary, meaning you should benchmark carefully as most competitors do not publish compensation.",
+      "text": "Product companies lead hiring with 26 of 46 postings (57%) from 24 employers, while service companies account for 17 postings (37%).",
+      "dimension": "demand",
+      "confidence": "Medium",
+      "n_postings": 46,
+      "fact_id": "D4"
+    },
+    {
+      "text": "Only 4 of 46 postings (9%) state a salary, meaning candidates must often discuss compensation directly during interviews.",
       "dimension": "compensation",
       "confidence": "High",
-      "n_postings": 40,
+      "n_postings": 46,
       "fact_id": "C1"
     },
     {
-      "text": "Median annual pay is INR 1,275,000; the middle 50% earn INR 1,100,000 to INR 5,888,000, giving you a wide compensation bracket to target depending on seniority.",
+      "text": "Median annual pay is INR 1,275,000 while the middle 50% earn INR 1,100,000 to INR 5,888,000 based on the few postings with stated pay.",
       "dimension": "compensation",
       "confidence": "Low",
       "n_postings": 4,
       "fact_id": "C2"
     },
     {
-      "text": "SQL is requested in 3 of 40 analysed postings (8%), highlighting it as a core foundational technical skill to screen for.",
+      "text": "SQL is requested in 3 of 46 analysed postings (7%).",
       "dimension": "skills",
       "confidence": "Low",
       "n_postings": 3,
@@ -48,7 +55,7 @@
   ],
   "recommendations": {
     "suggested_job_title": "Data Analyst",
-    "title_rationale": "Data Analyst is the most frequently observed and standard title in the market data.",
+    "title_rationale": "Data Analyst is the most frequently observed and standard title in the market.",
     "salary_band": {
       "currency": "INR",
       "period": "annual",
@@ -68,22 +75,55 @@
   },
   "hiring_outlook": {
     "label": "Competitive",
-    "reason": "35 distinct employers chasing talent with 40 recent postings indicate that many companies are competing for the same profiles."
+    "reason": "40 distinct employers chasing profiles across 46 postings creates a competitive landscape where speed and market pay matter."
   },
   "market_stats": {
-    "n_relevant": 40,
+    "n_relevant": 46,
     "n_with_pay": 4,
-    "pay_disclosure_share": 0.1,
+    "pay_disclosure_share": 0.087,
     "currency": "INR",
+    "source_currency": "INR",
+    "fx_rate": null,
+    "fx_date": null,
     "period": "annual",
     "salary_median": 1275000.0,
     "salary_p25": 1100000.0,
     "salary_p75": 5887500.0,
-    "posted_last_7_days": 12,
-    "posted_last_30_days": 40,
+    "salary_median_local": null,
+    "salary_p25_local": null,
+    "salary_p75_local": null,
+    "pay_by_seniority": [
+      {
+        "level": "senior",
+        "n": 3,
+        "median": 1450000.0,
+        "p25": 1275000.0,
+        "p75": 10325000.0
+      }
+    ],
+    "weekly_postings": [
+      {
+        "weeks_ago": 3,
+        "count": 7
+      },
+      {
+        "weeks_ago": 2,
+        "count": 1
+      },
+      {
+        "weeks_ago": 1,
+        "count": 18
+      },
+      {
+        "weeks_ago": 0,
+        "count": 14
+      }
+    ],
+    "posted_last_7_days": 14,
+    "posted_last_30_days": 46,
     "newest_posting": "2026-12-12",
     "oldest_posting": "2026-11-12",
-    "unique_employers": 35,
+    "unique_employers": 40,
     "top_employers": [
       {
         "name": "Eurofins GSC IT DC",
@@ -98,14 +138,221 @@
         "count": 2
       },
       {
-        "name": "Smiths Detection",
+        "name": "Labcorp",
         "count": 2
       },
       {
-        "name": "3M",
-        "count": 1
+        "name": "Smiths Detection",
+        "count": 2
       }
     ],
+    "employers": [
+      {
+        "name": "Eurofins GSC IT DC",
+        "count": 3,
+        "type": "service"
+      },
+      {
+        "name": "Euromonitor",
+        "count": 2,
+        "type": "product"
+      },
+      {
+        "name": "HyrHub",
+        "count": 2,
+        "type": "service"
+      },
+      {
+        "name": "Labcorp",
+        "count": 2,
+        "type": "service"
+      },
+      {
+        "name": "Smiths Detection",
+        "count": 2,
+        "type": "product"
+      },
+      {
+        "name": "3M",
+        "count": 1,
+        "type": "product"
+      },
+      {
+        "name": "7-Eleven Global Solution Center – India",
+        "count": 1,
+        "type": "product"
+      },
+      {
+        "name": "Aditi Tech Consulting Private Limited",
+        "count": 1,
+        "type": "service"
+      },
+      {
+        "name": "ascendion",
+        "count": 1,
+        "type": "service"
+      },
+      {
+        "name": "Avnet",
+        "count": 1,
+        "type": "product"
+      },
+      {
+        "name": "CertifyOS",
+        "count": 1,
+        "type": "product"
+      },
+      {
+        "name": "Citigroup",
+        "count": 1,
+        "type": "product"
+      },
+      {
+        "name": "Cushman & Wakefield",
+        "count": 1,
+        "type": "service"
+      },
+      {
+        "name": "eBay",
+        "count": 1,
+        "type": "product"
+      },
+      {
+        "name": "Epsilon",
+        "count": 1,
+        "type": "product"
+      },
+      {
+        "name": "ExxonMobil",
+        "count": 1,
+        "type": "product"
+      },
+      {
+        "name": "Fam",
+        "count": 1,
+        "type": "product"
+      },
+      {
+        "name": "Gururo",
+        "count": 1,
+        "type": "other"
+      },
+      {
+        "name": "IBM",
+        "count": 1,
+        "type": "product"
+      },
+      {
+        "name": "India’s first online school",
+        "count": 1,
+        "type": "other"
+      },
+      {
+        "name": "JPMorganChase",
+        "count": 1,
+        "type": "product"
+      },
+      {
+        "name": "Kyndryl",
+        "count": 1,
+        "type": "service"
+      },
+      {
+        "name": "MiQ",
+        "count": 1,
+        "type": "product"
+      },
+      {
+        "name": "Noora Health",
+        "count": 1,
+        "type": "other"
+      },
+      {
+        "name": "Paytm",
+        "count": 1,
+        "type": "product"
+      },
+      {
+        "name": "RGBSI",
+        "count": 1,
+        "type": "service"
+      },
+      {
+        "name": "Rockwell Automation",
+        "count": 1,
+        "type": "product"
+      },
+      {
+        "name": "Sattva Consulting",
+        "count": 1,
+        "type": "service"
+      },
+      {
+        "name": "Scripbox",
+        "count": 1,
+        "type": "product"
+      },
+      {
+        "name": "State Street",
+        "count": 1,
+        "type": "product"
+      },
+      {
+        "name": "Stripe",
+        "count": 1,
+        "type": "product"
+      },
+      {
+        "name": "Target",
+        "count": 1,
+        "type": "product"
+      },
+      {
+        "name": "TE Connectivity",
+        "count": 1,
+        "type": "product"
+      },
+      {
+        "name": "Time Hack Consulting",
+        "count": 1,
+        "type": "service"
+      },
+      {
+        "name": "Weekday",
+        "count": 1,
+        "type": "service"
+      },
+      {
+        "name": "Weekday AI",
+        "count": 1,
+        "type": "service"
+      },
+      {
+        "name": "Wells Fargo",
+        "count": 1,
+        "type": "product"
+      },
+      {
+        "name": "Wesco",
+        "count": 1,
+        "type": "product"
+      },
+      {
+        "name": "Wipro",
+        "count": 1,
+        "type": "service"
+      },
+      {
+        "name": "Zimmer Biomet",
+        "count": 1,
+        "type": "product"
+      }
+    ],
+    "employer_mix": {
+      "product": 26,
+      "service": 17,
+      "other": 3
+    },
     "top_skills": [
       {
         "name": "SQL",
@@ -128,6 +375,10 @@
         "count": 1
       },
       {
+        "name": "Power Platform",
+        "count": 1
+      },
+      {
         "name": "Power Query",
         "count": 1
       },
@@ -142,20 +393,20 @@
       {
         "name": "Salesforce",
         "count": 1
-      },
-      {
-        "name": "SAP",
-        "count": 1
       }
     ],
     "top_titles": [
       {
         "name": "Data Analyst",
-        "count": 13
+        "count": 11
       },
       {
         "name": "Senior Data Analyst",
         "count": 7
+      },
+      {
+        "name": "Data Management Analyst",
+        "count": 2
       },
       {
         "name": "(Senior) Data Analyst",
@@ -164,13 +415,9 @@
       {
         "name": "AI Data Analyst",
         "count": 1
-      },
-      {
-        "name": "BI/Data Analyst - Power Platform",
-        "count": 1
       }
     ],
-    "skills_analysed_postings": 40
+    "skills_analysed_postings": 46
   },
   "run_notes": {
     "questions_asked": [],
@@ -178,32 +425,36 @@
       "title_variants": [
         "Data Analyst",
         "Product Data Analyst",
-        "Business Intelligence Analyst"
+        "Business Intelligence Analyst",
+        "Analytics Analyst"
       ],
       "where": "Bangalore",
       "country_code": "in",
       "max_days_old": 30,
       "target_postings": 150,
-      "rationale": "Bangalore is a major tech hub with high volumes of Data Analyst postings, so targeting 150 recent listings using the most common synonym variants will provide a robust talent market brief."
+      "rationale": "Bangalore is a major tech hub with high volume for Data Analyst roles, so we target 150 recent postings using common synonymous titles."
     },
     "search_queries": [
       "Search 'Data Analyst' in 'Bangalore' (in, <= 30d): got 50 postings (Adzuna reports 212 total matches).",
       "Search 'Product Data Analyst' in 'Bangalore' (in, <= 30d): got 19 postings (Adzuna reports 19 total matches).",
-      "Search 'Business Intelligence Analyst' in 'Bangalore' (in, <= 30d): got 19 postings (Adzuna reports 19 total matches)."
+      "Search 'Business Intelligence Analyst' in 'Bangalore' (in, <= 30d): got 19 postings (Adzuna reports 19 total matches).",
+      "Search 'Analytics Analyst' in 'Bangalore' (in, <= 30d): got 50 postings (Adzuna reports 69 total matches)."
     ],
     "retries_used": 0,
-    "postings_fetched": 88,
-    "postings_after_dedupe": 78,
-    "postings_analysed": 40,
+    "postings_fetched": 138,
+    "postings_after_dedupe": 118,
+    "postings_analysed": 46,
     "assumptions": [
-      "seniority = all levels",
-      "work_mode = any",
-      "25 deduplicated postings were excluded because their title matched none of the searched titles (e.g. engineer or scientist roles returned by keyword search).",
-      "13 title-matched postings were judged off-target by the model and excluded.",
+      "Assumed country code is 'in' for Bangalore, India",
+      "Assumed seniority is all levels",
+      "Assumed work_mode is any",
+      "46 deduplicated postings were excluded because their title matched none of the searched titles (e.g. engineer or scientist roles returned by keyword search).",
+      "26 title-matched postings were judged off-target by the model and excluded.",
+      "3 well-known employers were typed from a fixed list (e.g. TCS as service, Flipkart as product) rather than by the model.",
       "The jobs API returns only the first ~500 characters of each description, so skill counts are a lower bound: a skill listed further down a posting is not seen."
     ],
     "errors": [],
     "data_source": "Adzuna Jobs API",
-    "generated_at": "2026-12-12T13:25:22+00:00"
+    "generated_at": "2026-12-13T04:10:27+00:00"
   }
 }

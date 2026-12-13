@@ -7,8 +7,7 @@ re-runs the same prompt on the fallback model.
 Free-tier quotas are per model and per day, and the main model's is small (20 requests a day
 for gemini-3.5-flash). So the high-volume calls (batch analysis, one per 40 postings, and the
 tool-calling fetch) go to the bulk model, and the main model is kept for the calls where quality
-shows most: the clarity check, the search plan and the brief. The primary gets one retry only,
-so an exhausted daily quota hands over to the fallback in seconds instead of backing off.
+shows most: the clarity check, the search plan and the brief.
 """
 
 from __future__ import annotations
@@ -38,9 +37,12 @@ def chat(model: str | None = None, max_retries: int = 3) -> ChatGoogleGenerative
 
 
 def _pair(bulk: bool) -> tuple[ChatGoogleGenerativeAI, ChatGoogleGenerativeAI]:
+    """Bulk calls run in parallel and mostly hit the per-minute limit, which clears in seconds, so
+    the bulk model retries with backoff; the main model hands over at once (its daily quota is the
+    likely cause)."""
     first = config.GEMINI_BULK_MODEL if bulk else config.GEMINI_MODEL
     second = config.GEMINI_MODEL if first == config.GEMINI_FALLBACK_MODEL else config.GEMINI_FALLBACK_MODEL
-    return chat(first, 1), chat(second, 3)
+    return chat(first, 4 if bulk else 1), chat(second, 3)
 
 
 def structured(schema) -> Runnable:

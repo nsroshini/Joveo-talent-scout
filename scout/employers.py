@@ -19,7 +19,7 @@ MEMORY_FILE = Path(__file__).resolve().parent.parent / "data" / "employer_types.
 
 _SUFFIXES = {
     "inc", "incorporated", "llc", "ltd", "limited", "pvt", "private", "plc", "corp", "corporation",
-    "co", "company", "gmbh", "ag", "sa", "bv", "nv", "llp", "lp", "pte", "pty", "srl", "spa", "the",
+    "co", "company", "international", "holdings", "gmbh", "ag", "sa", "bv", "nv", "llp", "lp", "pte", "pty", "srl", "spa", "the",
 }
 _COUNTRIES = {"india", "usa", "us", "uk", "america", "canada", "australia", "singapore", "germany"}
 

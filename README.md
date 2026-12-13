@@ -7,7 +7,9 @@ what they pay, which skills employers want, and how hard the role will be to hir
 It asks the user when the request is ambiguous, lets them approve the search plan, fetches live
 postings from the **Adzuna Jobs API** through a tool the model calls, broadens the search when
 there are too few results, analyses postings in parallel batches, and writes a structured brief
-(JSON + Markdown) where every number is computed from the postings.
+(JSON, Markdown and PDF) where every number is computed from the postings. The brief covers demand
+and its weekly trend, pay (in any of 13 currencies, overall and by seniority), skills, and every
+hiring company split into product-based and service-based. Two briefs can be compared side by side.
 
 ---
 
@@ -39,7 +41,7 @@ graph TD;
 | Node | What it does |
 |---|---|
 | `load_preferences` | Reads remembered preferences (pay period, currency, last country) from a LangGraph **Store** |
-| `assess_clarity` | LLM → `ClarityCheck` (structured output): is the role/location specific? Normalises the request, lists 1–3 questions if not. A deterministic guard always asks when the role is a bare generic title ("Engineer", "Manager", "Analyst"...) |
+| `assess_clarity` | LLM → `ClarityCheck` (structured output): is the role/location specific? Normalises the request, lists 1–3 questions if not. Deterministic guards always ask when the role is a bare generic title ("Engineer", "Manager", "Analyst"...) or the location is a bare US state ("Texas") |
 | `clarify` | **HITL pause #1**: `interrupt()` with the questions; resumed with `Command(resume=answers)`, then loops back to `assess_clarity` so a vague answer is re-checked (max 2 rounds, then proceeds on a stated assumption) |
 | `plan_search` | LLM → `SearchPlan`: title variants, location, date range, target postings |
 | `review_plan` | **HITL pause #2** (optional): approve, edit the plan fields, or give free-text feedback to re-plan |
@@ -48,7 +50,7 @@ graph TD;
 | `collect` | Dedupes (Adzuna id + title/company/location reposts) across attempts; first-pass relevance filter on title |
 | `broaden` | Appends a broaden instruction; the model chooses how (adjacent titles, wider dates, wider region). At most 2 times |
 | `analyse_batch` | Runs in parallel via **`Send`**: LLM → `BatchAnalysis` (relevance, canonical skills and employer type, product / service / other, per posting), 40 postings per batch. Python then gives each company its majority type and counts postings per type for the **Who is hiring** section, which lists every hiring company |
-| `merge_stats` | Pure Python: salary normalisation, median and middle 50%, pay disclosure share, recency, top employers, skill counts, evidence facts with confidence |
+| `merge_stats` | Pure Python: salary normalisation and currency conversion, median and middle 50% (also in the local currency), pay by seniority, pay disclosure share, recency and postings per week, employers with name variants merged and product/service type, skill counts, evidence facts with confidence |
 | `write_brief` | LLM → `BriefDraft` (wording, outlook, title); assembled with the computed numbers into a validated `MarketBrief` |
 | `save_preferences` | Writes preferences back to the Store |
 
@@ -117,12 +119,22 @@ Keys (both free, no card):
 - **Adzuna**: https://developer.adzuna.com/signup → `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`
 - **Gemini**: https://aistudio.google.com/apikey → `GOOGLE_API_KEY`
 
-Models: `gemini-3.5-flash`, with `gemini-3.5-flash-lite` as the fallback (override with `GEMINI_MODEL` /
-`GEMINI_FALLBACK_MODEL`). New AI Studio keys can no longer call the 2.5 models.
+Models: `gemini-3.5-flash` for the clarity check, search plan and brief; `gemini-3.5-flash-lite` for the
+high-volume calls (batch analysis, tool calling). Each falls back to the other. Override with `GEMINI_MODEL`,
+`GEMINI_FALLBACK_MODEL` and `GEMINI_BULK_MODEL`. The free tier allows only 20 requests a day on
+`gemini-3.5-flash`, so the split keeps that quota for the calls where quality shows most. New AI Studio keys can
+no longer call the 2.5 models.
 
 Adzuna quota: a run makes one call per title variant per page (typically 3–8 calls). Responses are cached
 on disk for 24 hours (`data/adzuna_cache/`, `ADZUNA_CACHE_HOURS`), so repeating a search costs nothing.
 `ADZUNA_MAX_PAGES` caps pages per search on a small quota.
+
+Protecting the quota on a public deployment (set these in `.env` or Streamlit secrets):
+- `ADZUNA_DAILY_CALL_CAP` (default 40): live Adzuna calls allowed per day across the app. Cached repeats don't count.
+- `SEARCHES_PER_SESSION` (default 3): searches one browser session may start.
+- `APP_ACCESS_CODE` (optional): entering it in the sidebar lifts the per-session limit.
+
+The sidebar shows the searches left and today's live Adzuna calls.
 
 ## Run
 
@@ -133,6 +145,11 @@ streamlit run app.py
 Each screen has a **Back** button. Going back uses LangGraph time travel: `Session.back()` forks the thread from the
 earlier pause's checkpoint (`update_state`) and re-enters that pause, so a new answer replaces the old one in state.
 Your earlier answers are filled in, and re-entering a pause makes no LLM or Adzuna call.
+
+Runs are checkpointed to SQLite (`data/checkpoints.sqlite`) and the run id is kept in the URL (`?run=...`), so
+reloading the page reopens a paused run or a finished brief. After two or more briefs in a session, **Compare two
+briefs** in the sidebar shows them side by side, with pay converted to the first brief's currency and period.
+The footer shows a build id, so you can tell whether a deployment is running the latest code.
 
 **CLI** (interactive):
 ```bash
@@ -150,15 +167,25 @@ Options: `--seniority`, `--work-mode`, `--pay-period monthly`, `--currency USD`,
 ```bash
 pytest -q
 ```
-They cover the clarify interrupt/resume, plan review, the broaden-twice loop, Adzuna failure, >200 postings batching,
-the number-traceability guard, salary normalisation and skill merging.
+They cover the clarify interrupt/resume, plan review, Back, restoring a paused run after a restart, the
+broaden-twice loop, Adzuna failure and the daily call cap, >200 postings batching, the number-traceability guard,
+salary normalisation, currency conversion, company merging and typing, pay by seniority, the weekly trend, and
+the Streamlit page itself (`tests/test_app.py` drives it headlessly).
+
+**Clarity evaluation** (live; one Gemini call per case):
+```bash
+python -m evals.run_clarity
+```
+24 requests with the expected decision: 12 that should run straight through and 12 that should pause. The
+current result is 24 of 24.
 
 ## Samples
 
-`samples/` holds two runs, each with `brief.json`, `brief.md` and `transcript.json` (the questions asked and answers given):
+`samples/` holds two runs, each with `brief.json`, `brief.md`, `brief.pdf` and `transcript.json` (the questions asked and answers given):
 - `01_data_analyst_bangalore_clear/`: clear request, goes straight through (no pauses).
-- `02_engineer_texas_ambiguous/`: triggers the clarifying pause ("Which kind of engineer?"), then the
-  plan-approval pause. Both were produced from live Adzuna data on 2026-12-12.
+- `02_engineer_texas_ambiguous/`: triggers the clarifying pause ("Which kind of engineer?" and "All of Texas, or
+  one metro area?"), then the plan-approval pause. Both were produced from live Adzuna data on 2026-12-12 and
+  regenerated with the current code on 2026-12-13.
 
 ## Project layout
 ```
@@ -167,17 +194,24 @@ scout/
   state.py     typed state (ScoutState) and the Send payload
   nodes.py     node functions and routing functions
   tools.py     search_jobs @tool (content_and_artifact)
-  adzuna.py    API client with retry/backoff
+  adzuna.py    API client with retry/backoff, 24h cache, daily call cap and usage counter
   schemas.py   Pydantic models (LLM outputs and the final MarketBrief)
   stats.py     dedupe, relevance, statistics, facts, confidence, traceability check
   salary.py    salary period detection and annualisation
   skills.py    skill canonicalisation (Postgres → PostgreSQL)
   prompts.py   all prompts
+  employers.py company name merging, known company types, type memory across runs
+  fx.py        exchange rates (ECB via Frankfurter) for currency conversion
+  llm.py       Gemini models, fallbacks and the main/bulk split
   render.py    Markdown rendering
-  runner.py    run/resume/back helper + JSON-persisted Store
+  pdf.py       Markdown -> PDF
+  runner.py    run/resume/back/restore helper + JSON-persisted Store
+  version.py   code version (footer build id, redeploy detection)
 app.py         Streamlit UI
+ui.py          page styling and brief layout
 cli.py         command-line runner
-tests/         offline tests
+tests/         offline tests, including a headless test of the Streamlit page
+evals/         clarity evaluation set and runner
 ```
 
 ## Known limitations
@@ -195,9 +229,13 @@ tests/         offline tests
 - **The first-pass relevance filter is title-based**, so an oddly titled relevant posting can be dropped before the LLM sees it.
 - **Runs are not fully reproducible.** Even at temperature 0, Gemini can choose different title variants or
   ask different questions for the same request, so two runs of one request can differ by a few postings.
-- **Small pay samples.** In India few postings state pay (12% for Data Analyst, Bangalore), so salary bands often
+- **Small pay samples.** In India few postings state pay (9% for Data Analyst, Bangalore), so salary bands often
   rest on fewer than 10 postings; the brief marks them Low confidence.
 - **One page per title by default.** For very common roles Adzuna reports thousands of matches, but the plan
   targets ~150 postings to keep the quota and LLM cost down; the brief describes the sample, not the whole market.
-- **The checkpointer is in-memory (`MemorySaver`)**, so a paused run cannot be resumed after the process restarts.
-  Preferences *do* persist (the Store is saved to `data/preferences.json`).
+- **Saved state lives on the app's own disk.** Checkpoints (SQLite) and preferences (`data/preferences.json`)
+  survive reloads and process restarts, but Streamlit Cloud wipes its disk when the app is rebuilt or woken from
+  sleep, so there they last only as long as the container.
+- **Seniority is read from title words** ("Junior", "Senior", "Lead"...); a title with no level counts as mid.
+- **The per-session search limit can be reset by opening a new session**; the daily Adzuna call cap is the
+  real guard.
