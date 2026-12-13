@@ -6,30 +6,50 @@ Styling and the brief layout live in ui.py; the agent itself is in scout/.
 
 from __future__ import annotations
 
+import hashlib
 import json
+import sys
+from pathlib import Path
 
 import streamlit as st
 
-import ui
-from scout.catalog import LOCATIONS, ROLES
-from scout.config import CURRENCIES
-from scout.fx import CURRENCY_NAMES
-from scout.graph import build_graph
-from scout.runner import Session, make_store
+ROOT = Path(__file__).resolve().parent
+
+
+def code_version() -> str:
+    """Hash of the app's own source (scout/*.py and ui.py)."""
+    files = sorted((ROOT / "scout").glob("*.py")) + [ROOT / "ui.py"]
+    return hashlib.sha1(b"".join(f.read_bytes() for f in files)).hexdigest()[:12]
+
+
+# After a redeploy the server process can keep old copies of our modules in memory, so new code
+# would not run until a reboot. When the code changes, drop them so the imports below load it.
+VERSION = code_version()
+if getattr(sys, "_talent_scout_version", None) != VERSION:
+    for name in [m for m in sys.modules if m in ("ui", "scout") or m.startswith("scout.")]:
+        del sys.modules[name]
+    sys._talent_scout_version = VERSION
+
+import ui  # noqa: E402
+from scout.catalog import LOCATIONS, ROLES  # noqa: E402
+from scout.config import CURRENCIES  # noqa: E402
+from scout.fx import CURRENCY_NAMES  # noqa: E402
+from scout.graph import build_graph  # noqa: E402
+from scout.runner import Session, make_store  # noqa: E402
 
 st.set_page_config(page_title="Talent Market Scout", page_icon="🔎", layout="wide")
 ui.inject_css()
 
 
 @st.cache_resource
-def shared():
-    """One compiled graph + store per server process: the checkpointer keeps every thread, and the
-    store keeps preferences across runs."""
+def shared(version: str):
+    """One compiled graph + store per code version (the argument is the cache key): the
+    checkpointer keeps every thread, and the store keeps preferences across runs."""
     store = make_store()
     return build_graph(store=store), store
 
 
-graph, store = shared()
+graph, store = shared(VERSION)
 ss = st.session_state
 ss.setdefault("session", None)
 ss.setdefault("result", None)
