@@ -1,15 +1,44 @@
-# Talent Market Scout Agent
+# Talent Market Scout
 
-A human-in-the-loop agent built with **LangGraph** and **LangChain** that turns a hiring request
-("Data Analyst, Bangalore") into an evidence-backed talent market brief: how many jobs are open,
-what they pay, which skills employers want, and how hard the role will be to hire.
+**A human-in-the-loop LangGraph agent that turns a hiring request into a market report built from
+live job postings.**
 
-It asks the user when the request is ambiguous, lets them approve the search plan, fetches live
-postings from the **Adzuna Jobs API** through a tool the model calls, broadens the search when
-there are too few results, analyses postings in parallel batches, and writes a structured brief
-(JSON, Markdown and PDF) where every number is computed from the postings. The brief covers demand
-and its weekly trend, pay (in any of 13 currencies, overall and by seniority), skills, and every
-hiring company split into product-based and service-based. Two briefs can be compared side by side.
+Give it a role and a place ("Data Analyst, Bangalore"). It asks when the request is ambiguous,
+lets you approve the search plan, and fetches current postings from the **Adzuna Jobs API**, widening
+the search when there are too few. It then analyses them in parallel batches and writes a brief on
+demand, pay (13 currencies), skills and employers as JSON, Markdown and PDF. Two briefs can be
+compared side by side. Built with LangGraph, LangChain, Gemini and Streamlit.
+
+[Sample reports](#samples) ·
+[How it works](#how-it-works) ·
+[Code vs model](#what-the-code-computes-and-what-the-model-writes) ·
+[Setup](#setup) ·
+[Evaluation](#evaluation) ·
+[Limitations](#known-limitations) ·
+[Write-up](WRITEUP.md)
+
+## Example reports
+
+Both were generated from live Adzuna data in December 2026. They describe the postings the search
+returned, not the whole market.
+
+| Request | What happened | Result |
+|---|---|---|
+| Data Analyst, Bangalore | Clear request, ran without a pause | 138 postings fetched, 46 relevant, 40 employers. Only 4 state pay, so the pay finding is marked Low confidence. [Report](samples/01_data_analyst_bangalore_clear/brief.md) · [PDF](samples/01_data_analyst_bangalore_clear/brief.pdf) |
+| Engineer, Texas | Asked which kind of engineer and which part of Texas, then waited for plan approval | 156 relevant postings, 83 employers. Median stated pay USD 170,000 from 25 postings, Medium confidence. [Report](samples/02_engineer_texas_ambiguous/brief.md) · [PDF](samples/02_engineer_texas_ambiguous/brief.pdf) |
+
+## What the code computes and what the model writes
+
+| Part of the report | Source |
+|---|---|
+| Counts, medians, middle 50%, shares, weekly trend, confidence tags | **Python** (`scout/stats.py`), from the postings |
+| Salary period and currency conversion | **Python** rules and European Central Bank reference rates |
+| Whether a posting is relevant, its skills, its employer type | **Model** labels, one per posting. Python counts them; well-known employers come from a fixed list |
+| Wording of the insights and summary | **Model**. If a number in the text is not in the computed facts, the text is replaced by the facts |
+| Hiring outlook and its reason, suggested job title and its rationale | **Model** judgement from demand signals. These lines do not go through the number check |
+
+The number check compares figures, not meaning: it stops an invented number, but it does not prove
+that a sentence interprets a number correctly.
 
 ---
 
@@ -36,7 +65,16 @@ graph TD;
   merge_stats --> write_brief
   write_brief --> save_preferences
   save_preferences --> END([end])
+
+  classDef human fill:#fde68a,stroke:#b45309,color:#1f2937
+  classDef model fill:#dbeafe,stroke:#1d4ed8,color:#1f2937
+  classDef code fill:#e5e7eb,stroke:#4b5563,color:#1f2937
+  class clarify,review_plan human
+  class assess_clarity,plan_search,fetch_agent,analyse_batch,write_brief model
+  class load_preferences,tools,collect,broaden,merge_stats,save_preferences code
 ```
+
+Yellow nodes wait for a person, blue nodes call the model, and grey nodes are plain Python.
 
 | Node | What it does |
 |---|---|
@@ -60,7 +98,8 @@ graph TD;
   turns postings into numbered *facts* (e.g. `C2: Median annual pay is INR 900,000 ... from 41 postings`),
   each with the count behind it and a rule-based confidence. The model writes insights that cite a
   `fact_id`; any insight or summary containing a number that does not appear in its source fact is
-  replaced by the fact itself (`numbers_are_traceable`). So every number in a brief traces back to postings.
+  replaced by the fact itself (`numbers_are_traceable`). The check covers the insights and the summary. It allows
+  a few counting words (1, 2, 3, 5, 50) and does not cover the outlook reason or the title rationale.
 - **Both routing decisions are conditional edges** (`route_clarity`, `route_enough`), not logic hidden in a prompt.
 - **The model judges ambiguity, but code backs it up where it matters.** In live testing Gemini once treated
   "Engineer, Texas" as clear and silently assumed software engineering. A bare generic title now always triggers
@@ -108,7 +147,8 @@ number of postings analysed.
 Requires Python 3.10+.
 
 ```bash
-git clone <this repo> && cd joveo-talent-scout
+git clone https://github.com/nsroshini/Joveo-talent-scout.git
+cd Joveo-talent-scout
 python -m venv .venv
 # Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
@@ -172,12 +212,20 @@ broaden-twice loop, Adzuna failure and the daily call cap, >200 postings batchin
 salary normalisation, currency conversion, company merging and typing, pay by seniority, the weekly trend, and
 the Streamlit page itself (`tests/test_app.py` drives it headlessly).
 
-**Clarity evaluation** (live; one Gemini call per case):
+## Evaluation
+
+**Clarification routing** (live; one Gemini call per case):
 ```bash
 python -m evals.run_clarity
 ```
-24 requests with the expected decision: 12 that should run straight through and 12 that should pause. The
-current result is 24 of 24.
+This tests one decision: whether the agent should pause to ask a question or go straight on. There are
+24 requests, 12 that should run through and 12 that should pause. The last recorded run routed 24 of 24
+as expected, mostly on the lite model because the main model's daily quota was used up
+([write-up](WRITEUP.md#evaluation)). The set is small, was written for this project, and its output is not
+stored in the repository.
+
+It does not measure the accuracy of the reports. Relevance labels, skill extraction, employer types and
+the hiring outlook have not been evaluated against hand-checked data.
 
 ## Samples
 
